@@ -15,11 +15,13 @@
 | [220+210](#wav1_210) | 6433475.459 ± 0.066 | -0.089 ± 0.087 |
 | [220+221, negative mode](#wav1_d221) | 6433475.058 ± 0.051 | -0.393 ± 0.055 |
 | [220+210+320, negative mode](#wav1_d210_320) | 6433474.404 ± 0.034 | -1.047 ± 0.039 |
+| [220+210+221, negative mode](#wav1_d210_221) | 6433474.303 ± 0.033 | -1.148 ± 0.038 |
 | [220+210+320](#wav1_210_320) | 6433474.235 ± 0.034 | -1.314 ± 0.065 |
 | [220+221](#wav1_221) | 6433474.210 ± 0.060 | -1.339 ± 0.082 |
 | [220+440](#wav1_440) | 6433474.116 ± 0.032 | -1.432 ± 0.064 |
 | [220+440, negative mode](#wav1_d440) | 6433473.970 ± 0.040 | -1.481 ± 0.045 |
 | [220+330+210, negative mode](#wav1_d330_210) | 6433473.653 ± 0.057 | -1.797 ± 0.060 |
+| [220+210+221](#wav1_210_221) | 6433473.648 ± 0.067 | -1.900 ± 0.087 |
 | [220+330, negative mode](#wav1_d330) | 6433473.424 ± 0.063 | -2.027 ± 0.066 |
 | [220+330](#wav1_330) | 6433473.452 ± 0.024 | -2.096 ± 0.061 |
 | [220+330+210](#wav1_330_210) | 6433473.207 ± 0.046 | -2.341 ± 0.072 |
@@ -27,17 +29,46 @@
 | [220+210, negative mode, 2 wavelet](#wav2_d210) | 6433472.858 ± 0.067 | -2.593 ± 0.070 |
 | [220, 2 wavelet](#wav2_220) | 6433472.935 ± 0.038 | -2.613 ± 0.068 |
 | [220+210, 2 wavelet](#wav2_210) | 6433472.711 ± 0.067 | -2.838 ± 0.087 |
+| [220+330+210+221, negative mode](#wav1_d330_210_221) | 6433472.550 ± 0.052 | -2.901 ± 0.055 |
+| [220+330+221, negative mode](#wav1_d330_221) | 6433472.548 ± 0.045 | -2.903 ± 0.049 |
+| [220+330+210+221](#wav1_330_210_221) | 6433472.584 ± 0.038 | -2.964 ± 0.068 |
+| [220+330+221](#wav1_330_221) | 6433472.502 ± 0.038 | -3.046 ± 0.067 |
 | [220+221, negative mode, 2 wavelet](#wav2_d221) | 6433472.233 ± 0.012 | -3.218 ± 0.023 |
 | [220+210+320, negative mode, 2 wavelet](#wav2_d210_320) | 6433471.690 ± 0.069 | -3.760 ± 0.071 |
 | [220+440, negative mode, 2 wavelet](#wav2_d440) | 6433471.537 ± 0.049 | -3.914 ± 0.053 |
 | [220+221, 2 wavelet](#wav2_221) | 6433471.510 ± 0.055 | -4.039 ± 0.078 |
 | [220+210+320, 2 wavelet](#wav2_210_320) | 6433471.440 ± 0.063 | -4.108 ± 0.085 |
+| [220+210+221, negative mode, 2 wavelet](#wav2_d210_221) | 6433471.293 ± 0.019 | -4.158 ± 0.027 |
 | [220+440, 2 wavelet](#wav2_440) | 6433471.388 ± 0.050 | -4.160 ± 0.075 |
 | [220+330+210, 2 wavelet](#wav2_330_210) | 6433471.276 ± 0.037 | -4.272 ± 0.067 |
+| [220+210+221, 2 wavelet](#wav2_210_221) | 6433471.269 ± 0.067 | -4.279 ± 0.087 |
 | [220+330+210, negative mode, 2 wavelet](#wav2_d330_210) | 6433471.078 ± 0.065 | -4.373 ± 0.068 |
 | [220+330, negative mode, 2 wavelet](#wav2_d330) | 6433470.487 ± 0.020 | -4.964 ± 0.028 |
 | [220+330, 2 wavelet](#wav2_330) | 6433470.529 ± 0.062 | -5.019 ± 0.083 |
+| [220, negative mode, 3 wavelet](#wav3_d220) | 6433470.320 ± 0.078 | -5.131 ± 0.080 |
+| [220, 3 wavelet](#wav3_220) | 6433470.415 ± 0.027 | -5.134 ± 0.062 |
+| [220+330+210+221, negative mode, 2 wavelet](#wav2_d330_210_221) | 6433470.257 ± 0.023 | -5.194 ± 0.030 |
+| [220+210, negative mode, 3 wavelet](#wav3_d210) | 6433470.053 ± 0.032 | -5.398 ± 0.037 |
+| [220+330+221, 2 wavelet](#wav2_330_221) | 6433470.136 ± 0.076 | -5.413 ± 0.095 |
+| [220+330+210+221, 2 wavelet](#wav2_330_210_221) | 6433469.921 ± 0.049 | -5.627 ± 0.074 |
+| [220+330+221, negative mode, 2 wavelet](#wav2_d330_221) | 6433469.740 ± 0.039 | -5.711 ± 0.044 |
+| [220+210, 3 wavelet](#wav3_210) | 6433469.783 ± 0.020 | -5.766 ± 0.059 |
+| [220+221, negative mode, 3 wavelet](#wav3_d221) | 6433469.682 ± 0.049 | -5.769 ± 0.052 |
+| [220+210+320, negative mode, 3 wavelet](#wav3_d210_320) | 6433469.149 ± 0.052 | -6.302 ± 0.055 |
+| [220+210+221, negative mode, 3 wavelet](#wav3_d210_221) | 6433468.958 ± 0.048 | -6.493 ± 0.051 |
+| [220+221, 3 wavelet](#wav3_221) | 6433468.827 ± 0.050 | -6.721 ± 0.075 |
+| [220+330, negative mode, 3 wavelet](#wav3_d330) | 6433468.729 ± 0.027 | -6.722 ± 0.033 |
+| [220+210+221, 3 wavelet](#wav3_210_221) | 6433468.794 ± 0.043 | -6.754 ± 0.071 |
+| [220+330+210, negative mode, 3 wavelet](#wav3_d330_210) | 6433468.657 ± 0.071 | -6.794 ± 0.074 |
 | [220+210+320, 3 wavelet](#wav3_210_320) | 6433468.661 ± 0.051 | -6.887 ± 0.076 |
+| [220+440, 3 wavelet](#wav3_440) | 6433468.565 ± 0.059 | -6.984 ± 0.081 |
+| [220+440, negative mode, 3 wavelet](#wav3_d440) | 6433468.374 ± 0.044 | -7.077 ± 0.048 |
+| [220+330+210, 3 wavelet](#wav3_330_210) | 6433468.277 ± 0.037 | -7.272 ± 0.067 |
+| [220+330+210+221, negative mode, 3 wavelet](#wav3_d330_210_221) | 6433467.790 ± 0.031 | -7.660 ± 0.037 |
+| [220+330+221, 3 wavelet](#wav3_330_221) | 6433467.877 ± 0.065 | -7.671 ± 0.086 |
+| [220+330, 3 wavelet](#wav3_330) | 6433467.841 ± 0.036 | -7.708 ± 0.066 |
+| [220+330+210+221, 3 wavelet](#wav3_330_210_221) | 6433467.684 ± 0.052 | -7.864 ± 0.076 |
+| [220+330+221, negative mode, 3 wavelet](#wav3_d330_221) | 6433467.479 ± 0.068 | -7.972 ± 0.070 |
 
 ### 220-only reference evidence
 
@@ -48,19 +79,42 @@
 
 ### Skipped runs
 
-- qnm220-3wavelet: no .hdf file
-- qnm220_210-3wavelet: no .hdf file
-- qnm220_221-3wavelet: no .hdf file
-- qnm220_330-3wavelet: no .hdf file
-- qnm220_330_210-3wavelet: no .hdf file
-- qnm220_440-3wavelet: no .hdf file
-- qnmd220-3wavelet: no .hdf file
-- qnmd220_210-3wavelet: no .hdf file
-- qnmd220_210_320-3wavelet: no .hdf file
-- qnmd220_221-3wavelet: no .hdf file
-- qnmd220_330-3wavelet: no .hdf file
-- qnmd220_330_210-3wavelet: no .hdf file
-- qnmd220_440-3wavelet: no .hdf file
+- qnm220-4wavelet: no .hdf file
+- qnm220_210-4wavelet: no .hdf file
+- qnm220_210_221-4wavelet: no .hdf file
+- qnm220_210_320-4wavelet: no .hdf file
+- qnm220_221-4wavelet: no .hdf file
+- qnm220_330-4wavelet: no .hdf file
+- qnm220_330_210-4wavelet: no .hdf file
+- qnm220_330_210_221-4wavelet: no .hdf file
+- qnm220_330_210_440-1wavelet: no .hdf file
+- qnm220_330_210_440-2wavelet: no .hdf file
+- qnm220_330_210_440-3wavelet: no .hdf file
+- qnm220_330_210_440-4wavelet: no .hdf file
+- qnm220_330_221-4wavelet: no .hdf file
+- qnm220_330_440-1wavelet: no .hdf file
+- qnm220_330_440-2wavelet: no .hdf file
+- qnm220_330_440-3wavelet: no .hdf file
+- qnm220_330_440-4wavelet: no .hdf file
+- qnm220_440-4wavelet: no .hdf file
+- qnmd220-4wavelet: no .hdf file
+- qnmd220_210-4wavelet: no .hdf file
+- qnmd220_210_221-4wavelet: no .hdf file
+- qnmd220_210_320-4wavelet: no .hdf file
+- qnmd220_221-4wavelet: no .hdf file
+- qnmd220_330-4wavelet: no .hdf file
+- qnmd220_330_210-4wavelet: no .hdf file
+- qnmd220_330_210_221-4wavelet: no .hdf file
+- qnmd220_330_210_440-1wavelet: no .hdf file
+- qnmd220_330_210_440-2wavelet: no .hdf file
+- qnmd220_330_210_440-3wavelet: no .hdf file
+- qnmd220_330_210_440-4wavelet: no .hdf file
+- qnmd220_330_221-4wavelet: no .hdf file
+- qnmd220_330_440-1wavelet: no .hdf file
+- qnmd220_330_440-2wavelet: no .hdf file
+- qnmd220_330_440-3wavelet: no .hdf file
+- qnmd220_330_440-4wavelet: no .hdf file
+- qnmd220_440-4wavelet: no .hdf file
 
 ## Posterior plots
 
@@ -100,6 +154,12 @@
 
 ![220+210+320, negative mode](wav1_d210_320.png)
 
+<a id="wav1_d210_221"></a>
+
+### 220+210+221, negative mode
+
+![220+210+221, negative mode](wav1_d210_221.png)
+
 <a id="wav1_210_320"></a>
 
 ### 220+210+320
@@ -129,6 +189,12 @@
 ### 220+330+210, negative mode
 
 ![220+330+210, negative mode](wav1_d330_210.png)
+
+<a id="wav1_210_221"></a>
+
+### 220+210+221
+
+![220+210+221](wav1_210_221.png)
 
 <a id="wav1_d330"></a>
 
@@ -172,6 +238,30 @@
 
 ![220+210, 2 wavelet](wav2_210.png)
 
+<a id="wav1_d330_210_221"></a>
+
+### 220+330+210+221, negative mode
+
+![220+330+210+221, negative mode](wav1_d330_210_221.png)
+
+<a id="wav1_d330_221"></a>
+
+### 220+330+221, negative mode
+
+![220+330+221, negative mode](wav1_d330_221.png)
+
+<a id="wav1_330_210_221"></a>
+
+### 220+330+210+221
+
+![220+330+210+221](wav1_330_210_221.png)
+
+<a id="wav1_330_221"></a>
+
+### 220+330+221
+
+![220+330+221](wav1_330_221.png)
+
 <a id="wav2_d221"></a>
 
 ### 220+221, negative mode, 2 wavelet
@@ -202,6 +292,12 @@
 
 ![220+210+320, 2 wavelet](wav2_210_320.png)
 
+<a id="wav2_d210_221"></a>
+
+### 220+210+221, negative mode, 2 wavelet
+
+![220+210+221, negative mode, 2 wavelet](wav2_d210_221.png)
+
 <a id="wav2_440"></a>
 
 ### 220+440, 2 wavelet
@@ -213,6 +309,12 @@
 ### 220+330+210, 2 wavelet
 
 ![220+330+210, 2 wavelet](wav2_330_210.png)
+
+<a id="wav2_210_221"></a>
+
+### 220+210+221, 2 wavelet
+
+![220+210+221, 2 wavelet](wav2_210_221.png)
 
 <a id="wav2_d330_210"></a>
 
@@ -232,8 +334,146 @@
 
 ![220+330, 2 wavelet](wav2_330.png)
 
+<a id="wav3_d220"></a>
+
+### 220, negative mode, 3 wavelet
+
+![220, negative mode, 3 wavelet](wav3_d220.png)
+
+<a id="wav3_220"></a>
+
+### 220, 3 wavelet
+
+![220, 3 wavelet](wav3_220.png)
+
+<a id="wav2_d330_210_221"></a>
+
+### 220+330+210+221, negative mode, 2 wavelet
+
+![220+330+210+221, negative mode, 2 wavelet](wav2_d330_210_221.png)
+
+<a id="wav3_d210"></a>
+
+### 220+210, negative mode, 3 wavelet
+
+![220+210, negative mode, 3 wavelet](wav3_d210.png)
+
+<a id="wav2_330_221"></a>
+
+### 220+330+221, 2 wavelet
+
+![220+330+221, 2 wavelet](wav2_330_221.png)
+
+<a id="wav2_330_210_221"></a>
+
+### 220+330+210+221, 2 wavelet
+
+![220+330+210+221, 2 wavelet](wav2_330_210_221.png)
+
+<a id="wav2_d330_221"></a>
+
+### 220+330+221, negative mode, 2 wavelet
+
+![220+330+221, negative mode, 2 wavelet](wav2_d330_221.png)
+
+<a id="wav3_210"></a>
+
+### 220+210, 3 wavelet
+
+![220+210, 3 wavelet](wav3_210.png)
+
+<a id="wav3_d221"></a>
+
+### 220+221, negative mode, 3 wavelet
+
+![220+221, negative mode, 3 wavelet](wav3_d221.png)
+
+<a id="wav3_d210_320"></a>
+
+### 220+210+320, negative mode, 3 wavelet
+
+![220+210+320, negative mode, 3 wavelet](wav3_d210_320.png)
+
+<a id="wav3_d210_221"></a>
+
+### 220+210+221, negative mode, 3 wavelet
+
+![220+210+221, negative mode, 3 wavelet](wav3_d210_221.png)
+
+<a id="wav3_221"></a>
+
+### 220+221, 3 wavelet
+
+![220+221, 3 wavelet](wav3_221.png)
+
+<a id="wav3_d330"></a>
+
+### 220+330, negative mode, 3 wavelet
+
+![220+330, negative mode, 3 wavelet](wav3_d330.png)
+
+<a id="wav3_210_221"></a>
+
+### 220+210+221, 3 wavelet
+
+![220+210+221, 3 wavelet](wav3_210_221.png)
+
+<a id="wav3_d330_210"></a>
+
+### 220+330+210, negative mode, 3 wavelet
+
+![220+330+210, negative mode, 3 wavelet](wav3_d330_210.png)
+
 <a id="wav3_210_320"></a>
 
 ### 220+210+320, 3 wavelet
 
 ![220+210+320, 3 wavelet](wav3_210_320.png)
+
+<a id="wav3_440"></a>
+
+### 220+440, 3 wavelet
+
+![220+440, 3 wavelet](wav3_440.png)
+
+<a id="wav3_d440"></a>
+
+### 220+440, negative mode, 3 wavelet
+
+![220+440, negative mode, 3 wavelet](wav3_d440.png)
+
+<a id="wav3_330_210"></a>
+
+### 220+330+210, 3 wavelet
+
+![220+330+210, 3 wavelet](wav3_330_210.png)
+
+<a id="wav3_d330_210_221"></a>
+
+### 220+330+210+221, negative mode, 3 wavelet
+
+![220+330+210+221, negative mode, 3 wavelet](wav3_d330_210_221.png)
+
+<a id="wav3_330_221"></a>
+
+### 220+330+221, 3 wavelet
+
+![220+330+221, 3 wavelet](wav3_330_221.png)
+
+<a id="wav3_330"></a>
+
+### 220+330, 3 wavelet
+
+![220+330, 3 wavelet](wav3_330.png)
+
+<a id="wav3_330_210_221"></a>
+
+### 220+330+210+221, 3 wavelet
+
+![220+330+210+221, 3 wavelet](wav3_330_210_221.png)
+
+<a id="wav3_d330_221"></a>
+
+### 220+330+221, negative mode, 3 wavelet
+
+![220+330+221, negative mode, 3 wavelet](wav3_d330_221.png)

@@ -46,9 +46,9 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-MODES=(220 210 221 330 440 330_210 210_320)
+MODES=(220 210 221 330 440 330_210 210_320 330_210_221 330_221 210_221 330_440 330_210_440)
 PREFIXES=(qnm qnmd)  # qnm, qnmd or both, e.g. (qnm qnmd)
-WAVELETS=(1 2 3)    # wavelet counts to plot, e.g. (1 2)
+WAVELETS=(1 2 3 4)    # wavelet counts to plot, e.g. (1 2)
 INPUT_NAME=""   # e.g. "result.hdf"; empty = auto-detect the one *.hdf file
 EXPECTED_FILE=expected_params.txt
 
