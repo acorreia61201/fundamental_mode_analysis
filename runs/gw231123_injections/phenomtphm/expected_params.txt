@@ -1,0 +1,7 @@
+--expected-parameters
+	 'ringdown__final_mass:347.24756447182233' \
+	 'ringdown__final_spin:0.9113144308887909' \
+	 'ra: 3.841611908383925' \
+	 'dec: 0.7005246865050287' \
+	 '(delta_tc + t_switch)/0.001710364735396438:10' \
+	 'ringdown__inclination:1.03613019286938' \
