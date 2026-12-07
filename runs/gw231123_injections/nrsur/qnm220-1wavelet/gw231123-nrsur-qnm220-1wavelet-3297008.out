@@ -1,1 +1,0 @@
-[1796263826.506527] [node1194:513151:0]        cuda_ctx.c:52   UCX  ERROR cuDeviceGetCount(&num_devices) failed: initialization error
