@@ -1,7 +1,8 @@
 #!/bin/bash -l
 
-# Add the spheroidal harmonics to, and apply the amplitude cut and evidence
-# correction to, every qnm* run of every GW190521 injection, using
+# Add the spheroidal harmonics and extrinsic amplitudes to, and apply the
+# extrinsic-amplitude cut and evidence correction to, every qnm* run of every
+# GW190521 injection, using
 # cut_all_evidences.py with 8 run directories processed at a time.
 #
 # Submit from the top-level fundamental_mode_analysis directory, where
@@ -12,8 +13,8 @@
 #     sbatch submit_cut_evidences.sh --overwrite
 #
 # One task with 8 cores: each of the 8 workers runs its pycbc commands on
-# about one core. Each needs at most ~2 GB (mostly the prior draws of
-# recalc_evidences.py); --mem-per-cpu=2G gives 16 GB in all.
+# about one core and well under 2 GB (the samples of one INFERENCE.hdf and
+# 1e5 prior draws); --mem-per-cpu=2G gives 16 GB in all.
 #SBATCH --job-name=gw190521-cut-evidences
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16
@@ -27,7 +28,7 @@
 # conda installation, and the environment with pycbc installed from the
 # skip-model-stats branch (for pycbc_inference_model_stats --skip-model).
 CONDA_BASE=$HOME/miniforge3
-CONDA_ENV=fundamental_fork
+CONDA_ENV=test
 NJOBS=16
 
 module purge

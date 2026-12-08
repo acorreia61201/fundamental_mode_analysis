@@ -23,6 +23,18 @@ Typical use:
         --constrained-file posterior_cut.hdf \\
         --constraint 'ringdown__amp330 <= 0.6'
 
+Parameters in the cut that are not sampled directly, such as the extrinsic
+amplitude ringdown__amp330_ext = ringdown__amp330 |S_330| / |S_220|, are
+given with --define NAME=EXPR. They are computed on the prior draws (and on
+the posterior samples, if those don't already hold them), so f_prior is the
+prior mass of the cut in terms of the sampled parameters. For example:
+
+    --constraint 'ringdown__amp330_ext <= 0.6' \
+    --define 'ringdown__amp330_ext=ringdown__amp330 * absolute(spher_harms(
+        "spheroidal", 3, 3, 0, ringdown__inclination, 0.,
+        ringdown__final_spin)[0]) / absolute(spher_harms("spheroidal", 2, 2,
+        0, ringdown__inclination, 0., ringdown__final_spin)[0])'
+
 The constrained file's ``log_evidence`` / ``dlog_evidence`` attributes are
 overwritten with the corrected values. The original values are kept in
 ``unconstrained_log_evidence`` / ``unconstrained_dlog_evidence``, and the
@@ -61,9 +73,16 @@ parser.add_argument("--constraint", required=True,
                     help="The cut, written exactly as passed to "
                          "pycbc_inference_extract_samples, e.g. "
                          "'ringdown__amp330 <= 0.6'.")
-parser.add_argument("--n-prior-draws", type=int, default=int(1e7),
+parser.add_argument("--define", action="append", default=[],
+                    metavar="NAME=EXPR",
+                    help="Define a derived parameter used in --constraint as "
+                         "a function of the sampled parameters. It is "
+                         "computed on the prior draws, and on the posterior "
+                         "samples if they don't hold NAME. Can be given "
+                         "several times.")
+parser.add_argument("--n-prior-draws", type=int, default=int(1e5),
                     help="Number of prior draws used to estimate f_prior. "
-                         "Default 1e7.")
+                         "Default 1e5.")
 parser.add_argument("--prior-fraction", type=float, default=None,
                     help="Use this exact prior fraction instead of estimating "
                          "it by Monte Carlo (e.g. 0.6/a_max for a uniform "
@@ -84,6 +103,25 @@ def as_str(val):
     return val.decode() if isinstance(val, bytes) else str(val)
 
 
+defines = []
+for arg in opts.define:
+    name, sep, expr = arg.partition("=")
+    if not sep or not name.strip() or not expr.strip():
+        parser.error(f"--define must be NAME=EXPR, got {arg!r}")
+    defines.append((name.strip(), expr.strip()))
+defined_names = {name for name, _ in defines}
+
+
+def add_defined(arr):
+    """Add the --define parameters that ``arr`` doesn't already have."""
+    for name, expr in defines:
+        if name not in arr.fieldnames:
+            logging.info("Computing %s for %d samples", name, arr.size)
+            vals = numpy.asarray(arr[expr], dtype=float)
+            arr = arr.add_fields(vals, names=name)
+    return arr
+
+
 # --------------------------------------------------------------------------
 # Original evidence, posterior fraction, and config
 # --------------------------------------------------------------------------
@@ -99,6 +137,7 @@ with loadfile(opts.unconstrained_file, "r") as fp:
     samples = fp.read_samples(list(fp[fp.samples_group].keys()))
     cp = fp.read_config_file()
 
+samples = add_defined(samples)
 n_all = samples.size
 inside = numpy.asarray(samples[opts.constraint], dtype=bool)
 n_in = int(inside.sum())
@@ -140,7 +179,10 @@ else:
     # touched by any [constraint-*] section, the prior factorizes and only
     # those priors need to be drawn from. This avoids drawing every
     # parameter and evaluating unrelated constraints.
-    cut_vars = get_vars_from_arg(opts.constraint) & set(variable_params)
+    cut_vars = get_vars_from_arg(opts.constraint) - defined_names
+    for _, expr in defines:
+        cut_vars |= get_vars_from_arg(expr)
+    cut_vars &= set(variable_params)
     sub = [d for d in dists if not cut_vars.isdisjoint(d.params)]
     sub_params = [p for d in sub for p in d.params]
     con_vars = set()
@@ -157,13 +199,14 @@ else:
     numpy.random.seed(opts.seed)
     draws = prior.rvs(size=opts.n_prior_draws)
     try:
-        prior_inside = draws[opts.constraint]
+        prior_inside = add_defined(draws)[opts.constraint]
     except (NameError, AttributeError, ValueError, KeyError):
-        # the cut parameter is not a variable parameter; derive it
+        # the cut needs a parameter that is not a variable parameter; derive
+        # it with the waveform transforms
         if wf_transforms is None:
             raise
         draws = apply_transforms(draws, wf_transforms)
-        prior_inside = draws[opts.constraint]
+        prior_inside = add_defined(draws)[opts.constraint]
     prior_inside = numpy.asarray(prior_inside, dtype=bool)
     f_prior = prior_inside.mean()
     df_prior = numpy.sqrt(f_prior * (1. - f_prior) / opts.n_prior_draws)
@@ -181,6 +224,8 @@ dlogz_new = numpy.sqrt(dlogz**2 + (df_post / f_post)**2
                        + (df_prior / f_prior)**2)
 
 print(f"constraint        : {opts.constraint}")
+for name, expr in defines:
+    print(f"  {name} = {expr}")
 print(f"posterior samples : {n_in} / {n_all} inside")
 print(f"f_post            : {f_post:.6f} +/- {df_post:.6f}")
 print(f"f_prior           : {f_prior:.6f} +/- {df_prior:.6f}")
@@ -203,6 +248,8 @@ with h5py.File(opts.constrained_file, "a") as f:
     f.attrs["log_evidence"] = logz_new
     f.attrs["dlog_evidence"] = dlogz_new
     f.attrs["evidence_cut_constraint"] = opts.constraint
+    if defines:
+        f.attrs["evidence_cut_definitions"] = [f"{n}={e}" for n, e in defines]
     f.attrs["evidence_cut_posterior_fraction"] = f_post
     f.attrs["evidence_cut_prior_fraction"] = f_prior
 
