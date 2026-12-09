@@ -1,0 +1,102 @@
+Log evidence from the posterior_cut.hdf files
+Skipping qnm220_210-1wavelet: posterior_cut.hdf not found
+Skipping qnm220_210-2wavelet: posterior_cut.hdf not found
+Skipping qnm220_210-4wavelet: posterior_cut.hdf not found
+Skipping qnm220_210_320-1wavelet: posterior_cut.hdf not found
+Skipping qnmd220_210-4wavelet: posterior_cut.hdf not found
+
+220-only log evidence
+  qnm220-1wavelet                ln Z = 6433293.814 +/- 0.059
+  qnmd220-1wavelet               ln Z = 6433294.242 +/- 0.057
+
+Log evidence relative to the matching 220-only run
+  directory                                        ln Z          ln Z - ln Z_220   compared with
+  qnm220-2wavelet                 6433350.413 +/- 0.092          56.599 +/- 0.110    qnm220-1wavelet
+  qnm220-3wavelet                 6433368.455 +/- 0.085          74.641 +/- 0.104    qnm220-1wavelet
+  qnm220-4wavelet                 6433362.211 +/- 0.068          68.397 +/- 0.091    qnm220-1wavelet
+  qnm220_210-3wavelet             6433352.148 +/- 0.251          58.334 +/- 0.258    qnm220-1wavelet
+  qnm220_210_221-1wavelet         6433324.014 +/- 0.165          30.200 +/- 0.175    qnm220-1wavelet
+  qnm220_210_221-2wavelet         6433383.475 +/- 0.086          89.661 +/- 0.104    qnm220-1wavelet
+  qnm220_210_221-3wavelet         6433386.687 +/- 0.056          92.873 +/- 0.082    qnm220-1wavelet
+  qnm220_210_221-4wavelet         6433379.503 +/- 0.073          85.689 +/- 0.094    qnm220-1wavelet
+  qnm220_210_320-2wavelet         6433396.454 +/- 0.083         102.640 +/- 0.102    qnm220-1wavelet
+  qnm220_210_320-3wavelet         6433390.885 +/- 0.084          97.071 +/- 0.103    qnm220-1wavelet
+  qnm220_210_320-4wavelet         6433390.844 +/- 0.078          97.030 +/- 0.098    qnm220-1wavelet
+  qnm220_221-1wavelet             6433317.978 +/- 0.078          24.164 +/- 0.098    qnm220-1wavelet
+  qnm220_221-2wavelet             6433376.365 +/- 0.071          82.551 +/- 0.093    qnm220-1wavelet
+  qnm220_221-3wavelet             6433382.252 +/- 0.081          88.438 +/- 0.100    qnm220-1wavelet
+  qnm220_221-4wavelet             6433368.930 +/- 0.066          75.116 +/- 0.089    qnm220-1wavelet
+  qnm220_330-1wavelet             6433367.003 +/- 0.055          73.189 +/- 0.081    qnm220-1wavelet
+  qnm220_330-2wavelet             6433402.094 +/- 0.083         108.280 +/- 0.102    qnm220-1wavelet
+  qnm220_330-3wavelet             6433399.898 +/- 0.061         106.084 +/- 0.085    qnm220-1wavelet
+  qnm220_330-4wavelet             6433400.493 +/- 0.074         106.679 +/- 0.095    qnm220-1wavelet
+  qnm220_330_210-1wavelet         6433383.088 +/- 0.074          89.274 +/- 0.095    qnm220-1wavelet
+  qnm220_330_210-2wavelet         6433403.700 +/- 0.076         109.886 +/- 0.096    qnm220-1wavelet
+  qnm220_330_210-3wavelet         6433404.675 +/- 0.075         110.861 +/- 0.095    qnm220-1wavelet
+  qnm220_330_210-4wavelet         6433398.299 +/- 0.074         104.485 +/- 0.095    qnm220-1wavelet
+  qnm220_330_210_221-1wavelet     6433388.710 +/- 0.059          94.895 +/- 0.084    qnm220-1wavelet
+  qnm220_330_210_221-2wavelet     6433402.629 +/- 0.065         108.815 +/- 0.088    qnm220-1wavelet
+  qnm220_330_210_221-3wavelet     6433401.254 +/- 0.054         107.440 +/- 0.080    qnm220-1wavelet
+  qnm220_330_210_221-4wavelet     6433399.543 +/- 0.067         105.729 +/- 0.089    qnm220-1wavelet
+  qnm220_330_210_440-1wavelet     6433381.132 +/- 0.088          87.318 +/- 0.106    qnm220-1wavelet
+  qnm220_330_210_440-2wavelet     6433398.507 +/- 0.080         104.692 +/- 0.100    qnm220-1wavelet
+  qnm220_330_210_440-3wavelet     6433396.681 +/- 0.077         102.867 +/- 0.097    qnm220-1wavelet
+  qnm220_330_210_440-4wavelet     6433394.970 +/- 0.082         101.156 +/- 0.101    qnm220-1wavelet
+  qnm220_330_221-1wavelet         6433382.711 +/- 0.053          88.897 +/- 0.080    qnm220-1wavelet
+  qnm220_330_221-2wavelet         6433401.700 +/- 0.078         107.886 +/- 0.098    qnm220-1wavelet
+  qnm220_330_221-3wavelet         6433397.804 +/- 0.082         103.990 +/- 0.101    qnm220-1wavelet
+  qnm220_330_221-4wavelet         6433398.980 +/- 0.054         105.166 +/- 0.080    qnm220-1wavelet
+  qnm220_330_440-1wavelet         6433370.062 +/- 0.075          76.248 +/- 0.096    qnm220-1wavelet
+  qnm220_330_440-2wavelet         6433397.476 +/- 0.078         103.662 +/- 0.098    qnm220-1wavelet
+  qnm220_330_440-3wavelet         6433392.578 +/- 0.065          98.764 +/- 0.088    qnm220-1wavelet
+  qnm220_330_440-4wavelet         6433395.487 +/- 0.075         101.673 +/- 0.096    qnm220-1wavelet
+  qnm220_440-1wavelet             6433330.596 +/- 0.048          36.782 +/- 0.077    qnm220-1wavelet
+  qnm220_440-2wavelet             6433361.159 +/- 0.072          67.345 +/- 0.093    qnm220-1wavelet
+  qnm220_440-3wavelet             6433363.840 +/- 0.069          70.026 +/- 0.091    qnm220-1wavelet
+  qnm220_440-4wavelet             6433359.599 +/- 0.080          65.785 +/- 0.100    qnm220-1wavelet
+  qnmd220-2wavelet                6433353.647 +/- 0.081          59.405 +/- 0.099    qnmd220-1wavelet
+  qnmd220-3wavelet                6433374.855 +/- 0.090          80.614 +/- 0.106    qnmd220-1wavelet
+  qnmd220-4wavelet                6433363.652 +/- 0.086          69.411 +/- 0.103    qnmd220-1wavelet
+  qnmd220_210-1wavelet            6433330.360 +/- 0.062          36.118 +/- 0.085    qnmd220-1wavelet
+  qnmd220_210-2wavelet            6433366.390 +/- 0.073          72.149 +/- 0.093    qnmd220-1wavelet
+  qnmd220_210-3wavelet            6433363.204 +/- 0.094          68.963 +/- 0.110    qnmd220-1wavelet
+  qnmd220_210_221-1wavelet        6433330.618 +/- 0.078          36.376 +/- 0.096    qnmd220-1wavelet
+  qnmd220_210_221-2wavelet        6433386.184 +/- 0.091          91.943 +/- 0.108    qnmd220-1wavelet
+  qnmd220_210_221-3wavelet        6433383.553 +/- 0.077          89.311 +/- 0.096    qnmd220-1wavelet
+  qnmd220_210_221-4wavelet        6433382.369 +/- 0.093          88.127 +/- 0.109    qnmd220-1wavelet
+  qnmd220_210_320-1wavelet        6433376.980 +/- 0.079          82.738 +/- 0.097    qnmd220-1wavelet
+  qnmd220_210_320-2wavelet        6433398.134 +/- 0.056         103.892 +/- 0.080    qnmd220-1wavelet
+  qnmd220_210_320-3wavelet        6433393.874 +/- 0.097          99.632 +/- 0.112    qnmd220-1wavelet
+  qnmd220_210_320-4wavelet        6433396.590 +/- 0.027         102.349 +/- 0.063    qnmd220-1wavelet
+  qnmd220_221-1wavelet            6433313.380 +/- 0.015          19.138 +/- 0.059    qnmd220-1wavelet
+  qnmd220_221-2wavelet            6433380.214 +/- 0.074          85.973 +/- 0.094    qnmd220-1wavelet
+  qnmd220_221-3wavelet            6433381.082 +/- 0.084          86.840 +/- 0.102    qnmd220-1wavelet
+  qnmd220_221-4wavelet            6433381.372 +/- 0.080          87.130 +/- 0.099    qnmd220-1wavelet
+  qnmd220_330-1wavelet            6433366.786 +/- 0.053          72.544 +/- 0.078    qnmd220-1wavelet
+  qnmd220_330-2wavelet            6433401.924 +/- 0.056         107.683 +/- 0.080    qnmd220-1wavelet
+  qnmd220_330-3wavelet            6433401.844 +/- 0.075         107.602 +/- 0.094    qnmd220-1wavelet
+  qnmd220_330-4wavelet            6433401.974 +/- 0.091         107.733 +/- 0.108    qnmd220-1wavelet
+  qnmd220_330_210-1wavelet        6433387.339 +/- 0.059          93.098 +/- 0.082    qnmd220-1wavelet
+  qnmd220_330_210-2wavelet        6433401.620 +/- 0.064         107.378 +/- 0.086    qnmd220-1wavelet
+  qnmd220_330_210-3wavelet        6433402.145 +/- 0.081         107.903 +/- 0.099    qnmd220-1wavelet
+  qnmd220_330_210-4wavelet        6433401.129 +/- 0.070         106.888 +/- 0.090    qnmd220-1wavelet
+  qnmd220_330_210_221-1wavelet    6433388.695 +/- 0.084          94.453 +/- 0.102    qnmd220-1wavelet
+  qnmd220_330_210_221-2wavelet    6433403.369 +/- 0.081         109.127 +/- 0.099    qnmd220-1wavelet
+  qnmd220_330_210_221-3wavelet    6433401.987 +/- 0.066         107.745 +/- 0.087    qnmd220-1wavelet
+  qnmd220_330_210_221-4wavelet    6433398.273 +/- 0.090         104.031 +/- 0.106    qnmd220-1wavelet
+  qnmd220_330_210_440-1wavelet    6433388.786 +/- 0.068          94.545 +/- 0.089    qnmd220-1wavelet
+  qnmd220_330_210_440-2wavelet    6433398.251 +/- 0.059         104.010 +/- 0.082    qnmd220-1wavelet
+  qnmd220_330_210_440-3wavelet    6433394.063 +/- 0.074          99.821 +/- 0.094    qnmd220-1wavelet
+  qnmd220_330_210_440-4wavelet    6433397.272 +/- 0.054         103.031 +/- 0.079    qnmd220-1wavelet
+  qnmd220_330_221-1wavelet        6433382.980 +/- 0.078          88.738 +/- 0.097    qnmd220-1wavelet
+  qnmd220_330_221-2wavelet        6433398.993 +/- 0.082         104.752 +/- 0.100    qnmd220-1wavelet
+  qnmd220_330_221-3wavelet        6433399.795 +/- 0.055         105.553 +/- 0.080    qnmd220-1wavelet
+  qnmd220_330_221-4wavelet        6433399.284 +/- 0.071         105.043 +/- 0.092    qnmd220-1wavelet
+  qnmd220_330_440-1wavelet        6433368.614 +/- 0.068          74.372 +/- 0.089    qnmd220-1wavelet
+  qnmd220_330_440-2wavelet        6433395.443 +/- 0.074         101.201 +/- 0.094    qnmd220-1wavelet
+  qnmd220_330_440-3wavelet        6433400.812 +/- 0.093         106.570 +/- 0.109    qnmd220-1wavelet
+  qnmd220_330_440-4wavelet        6433396.551 +/- 0.062         102.310 +/- 0.085    qnmd220-1wavelet
+  qnmd220_440-1wavelet            6433330.983 +/- 0.087          36.741 +/- 0.104    qnmd220-1wavelet
+  qnmd220_440-2wavelet            6433361.778 +/- 0.070          67.536 +/- 0.091    qnmd220-1wavelet
+  qnmd220_440-3wavelet            6433361.767 +/- 0.075          67.526 +/- 0.094    qnmd220-1wavelet
+  qnmd220_440-4wavelet            6433365.532 +/- 0.087          71.291 +/- 0.104    qnmd220-1wavelet
