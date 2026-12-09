@@ -12,38 +12,35 @@
 #      ./combine_runs.sh) and combined_common_cut.png (from
 #      ./combine_runs.sh --cut); a link is written even if a plot isn't there
 #      yet, with a warning,
-#   2. one table with, for every run, its log evidence and its Δ ln Z (the
-#      natural-log Bayes factor against the matching 220-only run) without
-#      and with the amplitude cut. The 220-only reference runs are in the
-#      table too, with Δ ln Z = 0. A run missing from one of the evidence
-#      files gets "n/a" there. Rows are sorted from highest to lowest Δ ln Z
-#      of the uncut runs (of the cut runs with --sort cut); runs with no
-#      Δ ln Z come last. Each run's name links to its plot,
-#      wav<w>_[d]<mode>.png (from ./plot_results.sh), and a "cut" link
-#      follows it for wav<w>_[d]<mode>_cut.png (from ./plot_results.sh
-#      --cut); a plot that doesn't exist is left out, and a run with no
-#      uncut plot is named in plain text,
+#   2. one table with a row for every run's log evidence and its Δ ln Z
+#      (the natural-log Bayes factor against the matching 220-only run),
+#      and a separate row for its constrained run (the posterior_cut.hdf),
+#      named "<modes> (constrained)". The 220-only reference runs are in the
+#      table too, with Δ ln Z = 0. Runs with no mode beyond the 220 and 221
+#      have no cut applied (their posterior_cut.hdf is the full posterior),
+#      so they get no constrained row. Rows are sorted from highest to lowest
+#      Δ ln Z, constrained and unconstrained together; with --group each
+#      constrained row follows its unconstrained row instead, the pairs
+#      sorted by the unconstrained Δ ln Z. Rows with no Δ ln Z come last.
+#      Each unconstrained run's name links to its plot,
+#      wav<w>_[d]<mode>.png (from ./plot_results.sh), and each constrained
+#      run's name to wav<w>_[d]<mode>_cut.png (from ./plot_results.sh
+#      --cut); a name whose plot doesn't exist is plain text,
 #   3. any runs print_evidences.py skipped, for either set.
 #
-# Usage: ./report.sh [--sort uncut|cut] [evidence_file [cut_evidence_file
+# Usage: ./report.sh [--group] [evidence_file [cut_evidence_file
 #                    [output_file]]]
 #   evidence_file      default: evidences.txt
 #   cut_evidence_file  default: evidences_cut.txt
 #   output_file        default: results.md
-# A missing evidence file is a warning (its columns are all "n/a"), unless
-# both are missing.
+# A missing evidence file is a warning (its rows are left out), unless both
+# are missing.
 set -euo pipefail
 
-SORT_BY=uncut
+GROUP=0
 while [[ $# -gt 0 ]]; do
     case $1 in
-        --sort)
-            if [[ $# -lt 2 || ( $2 != uncut && $2 != cut ) ]]; then
-                echo "Error: --sort takes 'uncut' or 'cut'" >&2
-                exit 1
-            fi
-            SORT_BY=$2
-            shift 2 ;;
+        --group) GROUP=1; shift ;;
         -h|--help)
             sed -n '/^# Collect/,/^set -euo/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'
             exit 0 ;;
@@ -61,7 +58,7 @@ if [[ ! -f $EVIDENCE_FILE && ! -f $CUT_EVIDENCE_FILE ]]; then
 fi
 for f in "$EVIDENCE_FILE" "$CUT_EVIDENCE_FILE"; do
     if [[ ! -f $f ]]; then
-        echo "Warning: '$f' not found; its columns will be n/a" >&2
+        echo "Warning: '$f' not found; its rows will be left out" >&2
     fi
 done
 
@@ -139,22 +136,23 @@ link_target() {
     fi
 }
 
-# Run name for a table row: linked to its plot if that exists (plain text
-# otherwise), followed by a link to its cut plot if that exists.
+# Run name for a table row: "<modes>" for the unconstrained run (tag U) and
+# "<modes> (constrained)" for its cut (tag C), linked to the matching plot
+# if that exists, plain text otherwise.
 linked_title() {
-    local dir=$1 title png cut_png out
+    local dir=$1 tag=$2 title png
     title=$(dir_title "$dir")
-    png=$(dir_png "$dir" "")
-    cut_png=$(dir_png "$dir" _cut)
-    if [[ -f $png ]]; then
-        out="[$title]($(link_target "$png"))"
+    if [[ $tag == C ]]; then
+        title="$title (constrained)"
+        png=$(dir_png "$dir" _cut)
     else
-        out=$title
+        png=$(dir_png "$dir" "")
     fi
-    if [[ -f $cut_png ]]; then
-        out="$out ([cut]($(link_target "$cut_png")))"
+    if [[ -f $png ]]; then
+        printf '[%s](%s)' "$title" "$(link_target "$png")"
+    else
+        printf '%s' "$title"
     fi
-    printf '%s' "$out"
 }
 
 # Pull the pieces out of one print_evidences.py output as tab-separated
@@ -191,36 +189,44 @@ if ! grep -qE $'^[UC]\t(ROW|REF)' <<< "$RECORDS"; then
     exit 1
 fi
 
-# One line per run with both sets, sorted, as tab-separated
-#   <dir> <ln Z> <Δ ln Z> <ln Z cut> <Δ ln Z cut>
-# The reference runs get Δ ln Z = 0 in the set they appear in.
-merged_rows() {
-    printf '%s\n' "$RECORDS" | awk -F'\t' -v sortby="$SORT_BY" '
+# One line per table row, sorted, as tab-separated
+#   <tag> <dir> <ln Z> <Δ ln Z>
+# with tag U for an unconstrained run and C for a constrained one. The
+# reference runs get Δ ln Z = 0. A constrained row is left out for a run
+# with no mode beyond the 220 and 221 (nothing was cut) when its
+# unconstrained row is there.
+table_rows() {
+    printf '%s\n' "$RECORDS" | awk -F'\t' -v group="$GROUP" '
         BEGIN { OFS = "\t" }
         $2 == "REF" || $2 == "ROW" {
             dir = $3
             if (!(dir in seen)) { seen[dir] = 1; order[++n] = dir }
-            delta = ($2 == "REF") ? "0 (reference)" : $5
             lnz[$1, dir] = $4
-            dl[$1, dir] = delta
+            dl[$1, dir] = ($2 == "REF") ? "0 (reference)" : $5
+        }
+        # sort key of a Δ ln Z: "<missing flag>\t<value>"
+        function key(d,    parts) {
+            if (d == "n/a") return "1\t0"
+            split(d, parts, " ")
+            return "0\t" (parts[1] + 0)
         }
         END {
-            key = (sortby == "cut") ? "C" : "U"
             for (i = 1; i <= n; i++) {
                 dir = order[i]
-                u = ((("U", dir) in lnz) ? lnz["U", dir] : "n/a")
-                du = ((("U", dir) in dl) ? dl["U", dir] : "n/a")
-                c = ((("C", dir) in lnz) ? lnz["C", dir] : "n/a")
-                dc = ((("C", dir) in dl) ? dl["C", dir] : "n/a")
-                d = ((key, dir) in dl) ? dl[key, dir] : "n/a"
-                split(d, parts, " ")
-                # sort keys: rows with no Δ ln Z last, then by Δ ln Z
-                if (d == "n/a") { missing = 1; value = 0 }
-                else { missing = 0; value = parts[1] + 0 }
-                print missing, value, i, dir, u, du, c, dc
+                modes = dir
+                sub(/-[0-9]*wavelet$/, "", modes)
+                sub(/^qnmd?220/, "", modes)
+                uncut_only = (modes ~ /^(_221)*$/)
+                has_u = (("U", dir) in lnz)
+                has_c = (("C", dir) in lnz) && !(uncut_only && has_u)
+                pair = has_u ? key(dl["U", dir]) : key(dl["C", dir])
+                if (has_u)
+                    print (group ? pair : key(dl["U", dir])), i, 0, "U", dir, lnz["U", dir], dl["U", dir]
+                if (has_c)
+                    print (group ? pair : key(dl["C", dir])), i, 1, "C", dir, lnz["C", dir], dl["C", dir]
             }
         }
-    ' | sort -t $'\t' -k1,1n -k2,2gr -k3,3n | cut -f 4-
+    ' | sort -t $'\t' -k1,1n -k2,2gr -k3,3n -k4,4n | cut -f 5-
     return 0
 }
 
@@ -254,20 +260,25 @@ image_line() {
     echo "## Log evidence"
     echo
     echo "Δ ln Z is each run's log evidence minus that of the matching 220-only run"
-    echo "(the natural-log Bayes factor against the 220-only model). The cut columns"
-    echo "are from the posterior_cut.hdf files: the posteriors cut on the intrinsic"
-    echo "amplitudes ringdown__amp<lmn> (all modes but 220 and 221), with their"
-    echo "evidences corrected for the restricted prior (each file's"
-    echo "evidence_cut_constraint attribute records its cut)."
-    echo "Rows are sorted by the Δ ln Z of the $SORT_BY runs."
+    echo "(the natural-log Bayes factor against the 220-only model). The"
+    echo "constrained rows are from the posterior_cut.hdf files: the posteriors cut"
+    echo "on the intrinsic amplitudes ringdown__amp<lmn> (all modes but 220 and 221),"
+    echo "with their evidences corrected for the restricted prior (each file's"
+    echo "evidence_cut_constraint attribute records its cut). Runs with no mode"
+    echo "beyond the 220 and 221 have no cut, so they appear only once."
+    if [[ $GROUP -eq 1 ]]; then
+        echo "Each constrained row follows its unconstrained run; the pairs are sorted"
+        echo "by the unconstrained Δ ln Z."
+    else
+        echo "Rows are sorted by Δ ln Z."
+    fi
     echo
-    echo "| Modes | ln Z | Δ ln Z | ln Z (cut) | Δ ln Z (cut) |"
-    echo "|---|---:|---:|---:|---:|"
-    while IFS=$'\t' read -r dir lnz diff lnz_cut diff_cut; do
+    echo "| Run | ln Z | Δ ln Z |"
+    echo "|---|---:|---:|"
+    while IFS=$'\t' read -r tag dir lnz diff; do
         [[ -n $dir ]] || continue
-        printf '| %s | %s | %s | %s | %s |\n' "$(linked_title "$dir")" \
-            "$lnz" "$diff" "$lnz_cut" "$diff_cut"
-    done <<< "$(merged_rows)"
+        printf '| %s | %s | %s |\n' "$(linked_title "$dir" "$tag")" "$lnz" "$diff"
+    done <<< "$(table_rows)"
 
     if grep -qE $'^[UC]\tSKIP' <<< "$RECORDS"; then
         echo
@@ -276,7 +287,7 @@ image_line() {
         while IFS=$'\t' read -r tag kind message; do
             if [[ $kind == SKIP ]]; then
                 if [[ $tag == C ]]; then
-                    echo "- cut: $message"
+                    echo "- constrained: $message"
                 else
                     echo "- $message"
                 fi
