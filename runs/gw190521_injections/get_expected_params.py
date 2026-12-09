@@ -15,4 +15,4 @@ def expected_params(m1, m2, distance, inc, s1x=0, s1y=0, s1z=0, s2x=0, s2y=0, s2
      print("\t 'ra: 3.5' \\")
      print("\t 'dec: 0.73' \\")
      print(f"\t '(delta_tc + t_switch)/{t0}:10' \\")
-     print(f"\t 'inclination:{inc}' \\")
+     print(f"\t 'ringdown__inclination:{inc}' \\")

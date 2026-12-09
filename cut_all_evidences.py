@@ -5,43 +5,33 @@ Run from (or point --run-dir at) a directory holding run directories named
 qnm220_{lmn}-{w}wavelet or qnmd220_{lmn}-{w}wavelet, each containing a raw
 PE output INFERENCE.hdf. For each run directory this:
 
-0. adds to the samples of INFERENCE.hdf, using
-   pycbc_inference_model_stats --skip-model:
-   - the spheroidal harmonics s{lmn} (real part) of the 220 mode and of
-     every mode with a ringdown__amp{lmn} parameter (e.g. s220, s330, s210,
-     s221), and
-   - the extrinsic amplitude of every such mode,
-         ringdown__amp{lmn}_ext = ringdown__amp{lmn} |S_lmn| / |S_220|,
-     with S the complex spheroidal harmonic at the sampled inclination and
-     final spin.
-   They are written to a temporary copy, which replaces INFERENCE.hdf only
-   after checking that every dataset, group and attribute of the original is
-   still there with the same shape; nothing is removed. Runs that already
-   have all of them are left alone (see --no-harmonics),
-1. finds the ringdown__amp{lmn} parameters in INFERENCE.hdf, leaving out
-   ringdown__amp221 (see --exclude),
-2. builds the cut on their extrinsic amplitudes,
-   '(ringdown__ampA_ext <= 0.6) & (ringdown__ampB_ext <= 0.6) & ...',
+1. finds the sampled ringdown__amp{lmn} parameters in INFERENCE.hdf, leaving
+   out ringdown__amp220 and ringdown__amp221 (see --exclude); the SNR
+   parameter ringdown__amp220_snr is never cut,
+2. builds the cut on these (intrinsic) amplitudes,
+   '(ringdown__ampA <= 0.6) & (ringdown__ampB <= 0.6) & ...',
 3. writes posterior.hdf (no cut) and posterior_cut.hdf (with the cut) next
    to INFERENCE.hdf with pycbc_inference_extract_samples,
 4. runs recalc_evidences.py on them, which overwrites the evidence in
-   posterior_cut.hdf with the evidence of the restricted prior. The prior
-   fraction inside the cut is estimated from prior draws of the amplitudes,
-   inclination and final spin, on which the extrinsic amplitudes are
-   computed with the same expressions,
+   posterior_cut.hdf with the evidence of the restricted prior (the prior
+   fraction inside the cut is estimated from draws of the amplitude priors),
 5. deletes posterior.hdf, leaving INFERENCE.hdf and posterior_cut.hdf.
+
+INFERENCE.hdf is only read, never changed. Datasets added to it by earlier
+versions of this script (the spheroidal harmonics s{lmn} and the extrinsic
+amplitudes ringdown__amp{lmn}_ext) are left where they are and play no part
+in the cut or the evidence.
 
 A run with no amplitudes left to cut (e.g. qnm220_221-*) gets a
 posterior_cut.hdf with no constraint, so its evidence is unchanged.
 
-Runs whose posterior_cut.hdf has already been corrected with the same cut
-are skipped (one corrected with a different cut, e.g. the earlier cut on the
-intrinsic amplitudes, is remade), so the
-script can be re-run after a failure or when new runs finish. Use
---overwrite to redo them. If harmonics are added to a run that was already
-cut, its posterior_cut.hdf is remade so that it has them too. A failure in
-one run is reported and the others continue; the exit status is 1 if any run
-failed.
+Every posterior_cut.hdf this script writes is marked with the attribute
+evidence_cut_version. Runs whose posterior_cut.hdf has this script's mark and
+the same cut are skipped, so the script can be re-run after a failure or when
+new runs finish. Any other posterior_cut.hdf, such as one made by an earlier
+version of this script (e.g. with the cut on the extrinsic amplitudes), is
+replaced. Use --overwrite to redo every run. A failure in one run is reported
+and the others continue; the exit status is 1 if any run failed.
 
 With --jobs N, N run directories are processed at once, each in its own
 thread running its own pycbc commands. The output of each directory is
@@ -50,8 +40,7 @@ blocks of different directories do not interleave.
 
 Usage:
     python cut_all_evidences.py [--run-dir DIR [DIR ...]] [--max-amp 0.6]
-                                [--jobs N]
-                                [--dry-run]
+                                [--jobs N] [--dry-run]
 """
 
 import argparse
@@ -68,6 +57,11 @@ import h5py
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+# Marks the posterior_cut.hdf files made by this version of the script; files
+# without it (or with another value) are remade.
+CUT_VERSION = "intrinsic-amplitude-cut-1"
+AMP_RE = re.compile(r"^ringdown__amp(\d)(\d)(\d)$")
+
 parser = argparse.ArgumentParser(
     description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
 parser.add_argument("--run-dir", nargs="+", default=["."],
@@ -79,9 +73,9 @@ parser.add_argument("--max-amp", type=float, default=0.6,
                     help="Upper limit applied to each amplitude. "
                          "Default 0.6.")
 parser.add_argument("--exclude", nargs="+",
-                    default=["ringdown__amp221", "ringdown__amp220_snr"],
-                    help="ringdown__amp* parameters not to cut. Default: "
-                         "ringdown__amp221 ringdown__amp220_snr.")
+                    default=["ringdown__amp220", "ringdown__amp221"],
+                    help="ringdown__amp{lmn} parameters not to cut. Default: "
+                         "ringdown__amp220 ringdown__amp221.")
 parser.add_argument("--include-220-only", action="store_true",
                     help="Also process the qnm220-*/qnmd220-* runs (220 only, "
                          "no amplitude to cut), so every run has a "
@@ -97,20 +91,13 @@ parser.add_argument("--recalc-args", default="",
                     help="Extra arguments passed to recalc_evidences.py, "
                          "as one quoted string, e.g. "
                          "'--n-prior-draws 1000000'.")
-parser.add_argument("--no-harmonics", action="store_true",
-                    help="Do not add the spheroidal harmonics to "
-                         "INFERENCE.hdf.")
-parser.add_argument("--model-stats-exe", default="pycbc_inference_model_stats",
-                    help="pycbc_inference_model_stats to use; it must "
-                         "support --skip-model (the skip-model-stats "
-                         "branch). Default: the one on the PATH.")
 parser.add_argument("--overwrite", action="store_true",
-                    help="Redo runs that already have a corrected "
-                         "posterior_cut.hdf.")
+                    help="Redo every run, even those whose posterior_cut.hdf "
+                         "is already up to date.")
 parser.add_argument("--jobs", type=int, default=1,
                     help="Number of run directories to process in parallel. "
-                         "Each uses about one core (mostly for the "
-                         "harmonics). 0 means one per core. Default 1.")
+                         "Each uses about one core. 0 means one per core. "
+                         "Default 1.")
 parser.add_argument("--dry-run", action="store_true",
                     help="Print what would be done without doing it.")
 opts = parser.parse_args()
@@ -118,11 +105,9 @@ if opts.jobs < 0:
     parser.error("--jobs must be >= 0")
 if opts.jobs == 0:
     opts.jobs = os.cpu_count() or 1
-# commands run inside each run directory, so relative paths given here must
-# be made absolute (a bare command name is still looked up on the PATH)
+# commands run inside each run directory, so a relative path given here must
+# be made absolute
 opts.recalc_script = os.path.abspath(opts.recalc_script)
-if os.sep in opts.model_stats_exe:
-    opts.model_stats_exe = os.path.abspath(opts.model_stats_exe)
 
 # With --jobs > 1 each thread collects its directory's output in _log.lines
 # and main() prints it when the directory is done.
@@ -150,135 +135,41 @@ def run_dirs():
 
 
 def amp_params(path):
-    """The ringdown__amp{lmn} parameters to cut in a raw inference file."""
+    """The ringdown__amp{lmn} parameters to cut in a raw inference file.
+
+    Only the sampled amplitudes themselves match: not ringdown__amp220_snr,
+    nor derived datasets such as ringdown__amp330_ext."""
     with h5py.File(path, "r") as f:
         names = list(f["samples"].keys())
     return sorted(p for p in names
                   if AMP_RE.match(p) and p not in opts.exclude)
 
 
-def harm(ell, m, n):
-    """Expression for the complex +m spheroidal harmonic of mode lmn."""
-    return (f'spher_harms("spheroidal", {ell}, {m}, {n}, {HARM_ARGS[0]}, 0., '
-            f'{HARM_ARGS[1]})[0]')
-
-
-def ext_name(amp):
-    return amp + "_ext"
-
-
-def ext_expr(amp):
-    """Expression for the extrinsic amplitude of ringdown__amp{lmn}."""
-    ell, m, n = (int(i) for i in AMP_RE.match(amp).groups())
-    return (f"{amp} * absolute({harm(ell, m, n)}) / "
-            f"absolute({harm(2, 2, 0)})")
-
-
-AMP_RE = re.compile(r"^ringdown__amp(\d)(\d)(\d)$")
-HARM_ARGS = ("ringdown__inclination", "ringdown__final_spin")
-
-
-def harmonic_params(path):
-    """The model_stats --parameters for the harmonics and extrinsic
-    amplitudes missing from a file.
-
-    A harmonic for 220 and for every mode lmn with a ringdown__amp{lmn}
-    parameter, and an extrinsic amplitude for every such parameter.
-    Returns (all names, missing --parameters arguments)."""
-    with h5py.File(path, "r") as f:
-        names = set(f["samples"].keys())
-    missing = [p for p in HARM_ARGS if p not in names]
-    if missing:
-        raise ValueError(f"cannot compute harmonics: {', '.join(missing)} "
-                         "not in the samples")
-    amps = sorted(p for p in names if AMP_RE.match(p))
-    modes = {(2, 2, 0)} | {tuple(int(i) for i in AMP_RE.match(p).groups())
-                           for p in amps}
-    want, args = [], []
-    for ell, m, n in sorted(modes):
-        name = f"s{ell}{m}{n}"
-        want.append(name)
-        if name not in names:
-            args.append(f"{harm(ell, m, n)}.real:{name}")
-    for amp in amps:
-        name = ext_name(amp)
-        want.append(name)
-        if name not in names:
-            args.append(f"{ext_expr(amp)}:{name}")
-    return want, args
-
-
-def layout(path):
-    """Every group/dataset in a file -> (shape or None, attribute names)."""
-    out = {}
-    with h5py.File(path, "r") as f:
-        out["/"] = (None, set(f.attrs))
-
-        def visit(name, obj):
-            shape = obj.shape if isinstance(obj, h5py.Dataset) else None
-            out[name] = (shape, set(obj.attrs))
-        f.visititems(visit)
-    return out
-
-
-def check_superset(orig, new, added):
-    """Raise if ``new`` lost or changed anything of ``orig``, or lacks
-    the ``added`` samples."""
-    before, after = layout(orig), layout(new)
-    for name, (shape, attrs) in before.items():
-        if name not in after:
-            raise RuntimeError(f"{name} missing from the new file")
-        if after[name][0] != shape:
-            raise RuntimeError(f"{name} changed shape: {shape} -> "
-                               f"{after[name][0]}")
-        if not attrs <= after[name][1]:
-            raise RuntimeError(f"{name} lost attributes "
-                               f"{sorted(attrs - after[name][1])}")
-    nsamp = before["samples/loglikelihood"][0] \
-        if "samples/loglikelihood" in before else None
-    for p in added:
-        key = f"samples/{p}"
-        if key not in after:
-            raise RuntimeError(f"{key} was not written")
-        if nsamp is not None and after[key][0] != nsamp:
-            raise RuntimeError(f"{key} has shape {after[key][0]}, "
-                               f"expected {nsamp}")
-
-
-def add_harmonics(d, raw):
-    """Add the missing harmonics to INFERENCE.hdf. Returns the names added."""
-    want, args = harmonic_params(raw)
-    if not args:
-        say(f"    harmonics: {', '.join(want)} already present")
-        return []
-    added = [a.rsplit(":", 1)[1] for a in args]
-    say(f"    harmonics: adding {', '.join(added)}")
-    tmp = os.path.splitext(raw)[0] + ".harmonics_tmp.hdf"
-    try:
-        run([opts.model_stats_exe, "--input-file", opts.input_name,
-             "--output-file", os.path.basename(tmp), "--skip-model",
-             "--force", "--verbose", "--parameters"] + args, d)
-        if not opts.dry_run:
-            check_superset(raw, tmp, added)
-            os.replace(tmp, raw)
-    finally:
-        if os.path.exists(tmp):
-            os.remove(tmp)
-    return added
-
-
-def already_done(path, constraint):
-    """Whether ``path`` was already corrected with this constraint."""
+def up_to_date(path, constraint):
+    """Whether ``path`` was made by this version with this constraint."""
     if not os.path.isfile(path):
         return False
     try:
         with h5py.File(path, "r") as f:
             done = f.attrs.get("evidence_cut_constraint")
+            version = f.attrs.get("evidence_cut_version")
     except OSError:
         return False
     if isinstance(done, bytes):
         done = done.decode()
-    return done == (constraint or "none")
+    if isinstance(version, bytes):
+        version = version.decode()
+    return version == CUT_VERSION and done == (constraint or "none")
+
+
+def mark(path, extra=None):
+    """Mark ``path`` as made by this version of the script."""
+    if opts.dry_run:
+        return
+    with h5py.File(path, "a") as f:
+        f.attrs["evidence_cut_version"] = CUT_VERSION
+        for key, val in (extra or {}).items():
+            f.attrs[key] = val
 
 
 def run(cmd, cwd):
@@ -309,32 +200,24 @@ def process(d):
     cut = os.path.join(d, opts.cut_name)
     if not os.path.isfile(raw):
         return "skipped", f"no {opts.input_name}"
-    added = []
-    if not opts.no_harmonics:
-        try:
-            added = add_harmonics(d, raw)
-        except subprocess.CalledProcessError as err:
-            return "failed", (f"adding harmonics: '{err.cmd[0]}' exited with "
-                              f"{err.returncode}; {opts.input_name} unchanged")
     amps = amp_params(raw)
-    constraint = " & ".join(f"({ext_name(p)} <= {opts.max_amp:g})"
-                            for p in amps)
-    redo = opts.overwrite or bool(added)
-    if already_done(cut, constraint) and not redo:
-        return "skipped", f"{opts.cut_name} already corrected"
+    constraint = " & ".join(f"({p} <= {opts.max_amp:g})" for p in amps)
+    if up_to_date(cut, constraint) and not opts.overwrite:
+        return "skipped", f"{opts.cut_name} already up to date"
+    if os.path.exists(cut):
+        say(f"    replacing the existing {opts.cut_name}")
     say(f"    cut: {constraint if constraint else 'none'}")
 
+    # --force: replace any posterior.hdf / posterior_cut.hdf already there
     extract = ["pycbc_inference_extract_samples", "--force",
                "--input-file", opts.input_name]
     try:
         if not amps:
             # nothing to cut: the restricted posterior is the full one
             run(extract + ["--output-file", opts.cut_name], d)
-            if not opts.dry_run:
-                with h5py.File(cut, "a") as f:
-                    f.attrs["evidence_cut_constraint"] = "none"
-                    f.attrs["evidence_cut_posterior_fraction"] = 1.
-                    f.attrs["evidence_cut_prior_fraction"] = 1.
+            mark(cut, {"evidence_cut_constraint": "none",
+                       "evidence_cut_posterior_fraction": 1.,
+                       "evidence_cut_prior_fraction": 1.})
             return "done", "no amplitudes to cut; evidence unchanged"
         run(extract + ["--output-file", opts.uncut_name], d)
         run(extract + ["--output-file", opts.cut_name,
@@ -343,12 +226,9 @@ def process(d):
                   "--unconstrained-file", opts.uncut_name,
                   "--constrained-file", opts.cut_name,
                   "--constraint", constraint]
-        for p in amps:
-            recalc += ["--define", f"{ext_name(p)}={ext_expr(p)}"]
-        if redo:
-            recalc.append("--force")
         recalc += opts.recalc_args.split()
         run(recalc, d)
+        mark(cut)
     except subprocess.CalledProcessError as err:
         # leave only INFERENCE.hdf behind so the run is redone next time
         remove(uncut)
@@ -419,4 +299,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

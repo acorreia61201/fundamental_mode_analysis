@@ -1,20 +1,22 @@
 #!/bin/bash -l
 
-# Add the spheroidal harmonics and extrinsic amplitudes to, and apply the
-# extrinsic-amplitude cut and evidence correction to, every qnm* run of every
-# GW190521 injection, using
-# cut_all_evidences.py with 8 run directories processed at a time.
+# Apply the cut on the intrinsic amplitudes ringdown__amp{lmn} (all but 220
+# and 221) and the evidence correction to every qnm* run of every GW190521
+# injection, using cut_all_evidences.py with NJOBS run directories processed
+# at a time. The raw INFERENCE.hdf files are only read. posterior_cut.hdf
+# files left by earlier versions (e.g. with the extrinsic-amplitude cut) are
+# replaced.
 #
 # Submit from the top-level fundamental_mode_analysis directory, where
 # cut_all_evidences.py and recalc_evidences.py live:
-#     sbatch submit_cut_evidences.sh
+#     sbatch submit_evidences.sh
 # Extra arguments are passed on to cut_all_evidences.py, e.g.
-#     sbatch submit_cut_evidences.sh --dry-run
-#     sbatch submit_cut_evidences.sh --overwrite
+#     sbatch submit_evidences.sh --dry-run
+#     sbatch submit_evidences.sh --overwrite
 #
-# One task with 8 cores: each of the 8 workers runs its pycbc commands on
-# about one core and well under 2 GB (the samples of one INFERENCE.hdf and
-# 1e5 prior draws); --mem-per-cpu=2G gives 16 GB in all.
+# One task with one core per worker (keep --cpus-per-task equal to NJOBS):
+# each worker runs its pycbc commands on about one core and well under 2 GB
+# (the samples of one INFERENCE.hdf and 1e5 prior draws).
 #SBATCH --job-name=gw190521-cut-evidences
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16
@@ -25,8 +27,7 @@
 #SBATCH --error=gw190521-cut-evidences-%j.err
 
 # Settings that depend on the installation; change these for your own: the
-# conda installation, and the environment with pycbc installed from the
-# skip-model-stats branch (for pycbc_inference_model_stats --skip-model).
+# conda installation and the environment with pycbc.
 CONDA_BASE=$HOME/miniforge3
 CONDA_ENV=test
 NJOBS=16
@@ -64,11 +65,8 @@ for f in cut_all_evidences.py recalc_evidences.py; do
     fi
 done
 
-# the harmonics need pycbc_inference_model_stats --skip-model; stop if the
-# environment doesn't have it rather than failing in every run directory
-if ! pycbc_inference_model_stats --help 2>/dev/null | grep -q -- --skip-model; then
-    echo "pycbc_inference_model_stats in $CONDA_ENV has no --skip-model;" \
-         "install pycbc from the skip-model-stats branch" >&2
+if ! command -v pycbc_inference_extract_samples >/dev/null; then
+    echo "pycbc_inference_extract_samples not found in $CONDA_ENV" >&2
     exit 1
 fi
 

@@ -1,42 +1,69 @@
 #!/usr/bin/env bash
-# Collect the evidence comparison and the posterior plots into one Markdown file.
+# Collect the evidence comparison of the uncut and cut runs, and the combined
+# posterior plots, into one Markdown file.
 #
-# Run this from the directory holding the wav<w>_*.png plots. It reads the
-# saved output of compare_evidence.py, e.g.
-#     ./compare_evidence.py > evidences.txt
+# Run this from the injection directory holding the plots. It reads the saved
+# output of print_evidences.py for the raw PE outputs and for the
+# posterior_cut.hdf files written by cut_all_evidences.py, e.g.
+#     ./print_evidences.py > evidences.txt
+#     ./print_evidences.py --cut > evidences_cut.txt
 # and writes:
-#   0. the combined posterior plot, combined_common.png, under the title
-#      "Combined posterior from all runs" (the link is written even if the
-#      file isn't there yet, with a warning),
-#   1. a table of every run's log evidence and its difference from the
-#      matching 220-only run, sorted from highest to lowest Δ ln Z (runs with
-#      no Δ ln Z last),
-#   2. the 220-only reference evidences,
-#   3. any runs compare_evidence.py skipped,
-#   4. every wav<w>_*.png plot, for any wavelet count w, linked by its file
-#      name (the report is expected to sit in the same directory as the
-#      plots), each under a title naming its modes (and the wavelet count,
-#      if not 1), e.g.
-#      wav1_221.png -> "220+221", wav1_d221.png -> "220+221, negative mode",
-#      wav3_d221.png -> "220+221, negative mode, 3 wavelet".
-#      The plots are in the same highest-to-lowest Δ ln Z order as the table.
-#      Each plot gets an anchor named after its file (e.g. wav1_330), and the
-#      run names in both evidence tables link to their plots.
-#      The 220-only reference runs count as Δ ln Z = 0; plots of runs that
-#      have no Δ ln Z come last.
+#   1. the combined posterior plots, combined_common.png (from
+#      ./combine_runs.sh) and combined_common_cut.png (from
+#      ./combine_runs.sh --cut); a link is written even if a plot isn't there
+#      yet, with a warning,
+#   2. one table with, for every run, its log evidence and its Δ ln Z (the
+#      natural-log Bayes factor against the matching 220-only run) without
+#      and with the amplitude cut. The 220-only reference runs are in the
+#      table too, with Δ ln Z = 0. A run missing from one of the evidence
+#      files gets "n/a" there. Rows are sorted from highest to lowest Δ ln Z
+#      of the uncut runs (of the cut runs with --sort cut); runs with no
+#      Δ ln Z come last. Each run's name links to its plot,
+#      wav<w>_[d]<mode>.png (from ./plot_results.sh), and a "cut" link
+#      follows it for wav<w>_[d]<mode>_cut.png (from ./plot_results.sh
+#      --cut); a plot that doesn't exist is left out, and a run with no
+#      uncut plot is named in plain text,
+#   3. any runs print_evidences.py skipped, for either set.
 #
-# Usage: ./make_report.sh [evidence_file] [output_file]
-#   evidence_file  default: evidences.txt
-#   output_file    default: results.md
+# Usage: ./report.sh [--sort uncut|cut] [evidence_file [cut_evidence_file
+#                    [output_file]]]
+#   evidence_file      default: evidences.txt
+#   cut_evidence_file  default: evidences_cut.txt
+#   output_file        default: results.md
+# A missing evidence file is a warning (its columns are all "n/a"), unless
+# both are missing.
 set -euo pipefail
 
+SORT_BY=uncut
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --sort)
+            if [[ $# -lt 2 || ( $2 != uncut && $2 != cut ) ]]; then
+                echo "Error: --sort takes 'uncut' or 'cut'" >&2
+                exit 1
+            fi
+            SORT_BY=$2
+            shift 2 ;;
+        -h|--help)
+            sed -n '/^# Collect/,/^set -euo/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'
+            exit 0 ;;
+        -*) echo "Error: unknown option '$1'" >&2; exit 1 ;;
+        *) break ;;
+    esac
+done
 EVIDENCE_FILE=${1:-evidences.txt}
-OUTPUT_FILE=${2:-results.md}
+CUT_EVIDENCE_FILE=${2:-evidences_cut.txt}
+OUTPUT_FILE=${3:-results.md}
 
-if [[ ! -f $EVIDENCE_FILE ]]; then
-    echo "Error: evidence file '$EVIDENCE_FILE' not found" >&2
+if [[ ! -f $EVIDENCE_FILE && ! -f $CUT_EVIDENCE_FILE ]]; then
+    echo "Error: neither '$EVIDENCE_FILE' nor '$CUT_EVIDENCE_FILE' found" >&2
     exit 1
 fi
+for f in "$EVIDENCE_FILE" "$CUT_EVIDENCE_FILE"; do
+    if [[ ! -f $f ]]; then
+        echo "Warning: '$f' not found; its columns will be n/a" >&2
+    fi
+done
 
 # The plot links are relative to the current directory, so they only work if
 # the report is written here too.
@@ -93,228 +120,169 @@ dir_title() {
     fi
 }
 
-# Pull the pieces out of compare_evidence.py's output as tab-separated records:
-#   REF   <dir> <value>
-#   ROW   <dir> <ln Z> <diff> <reference dir>
-#   SKIP  <message>
+# Plot file of a run directory: qnm[d]220[_<mode>]-<w>wavelet ->
+# wav<w>_[d]<mode><suffix>.png, e.g. qnmd220_330-2wavelet with suffix _cut ->
+# wav2_d330_cut.png.
+dir_png() {
+    local dir=$1 suffix=$2 w
+    w=${dir##*-}
+    w=${w%wavelet}
+    printf 'wav%s_%s%s.png' "$w" "$(dir_mode "$dir")" "$suffix"
+}
+
+# Markdown link target; targets can't contain spaces unless wrapped in <...>.
+link_target() {
+    if [[ $1 == *" "* ]]; then
+        printf '<%s>' "$1"
+    else
+        printf '%s' "$1"
+    fi
+}
+
+# Run name for a table row: linked to its plot if that exists (plain text
+# otherwise), followed by a link to its cut plot if that exists.
+linked_title() {
+    local dir=$1 title png cut_png out
+    title=$(dir_title "$dir")
+    png=$(dir_png "$dir" "")
+    cut_png=$(dir_png "$dir" _cut)
+    if [[ -f $png ]]; then
+        out="[$title]($(link_target "$png"))"
+    else
+        out=$title
+    fi
+    if [[ -f $cut_png ]]; then
+        out="$out ([cut]($(link_target "$cut_png")))"
+    fi
+    printf '%s' "$out"
+}
+
+# Pull the pieces out of one print_evidences.py output as tab-separated
+# records, each starting with the given tag (U for uncut, C for cut):
+#   <tag> REF   <dir> <ln Z>
+#   <tag> ROW   <dir> <ln Z> <Δ ln Z or n/a>
+#   <tag> SKIP  <message>
 parse_evidence() {
-    sed 's/\r$//' "$EVIDENCE_FILE" | awk '
+    local file=$1 tag=$2
+    [[ -f $file ]] || return 0
+    sed 's/\r$//' "$file" | awk -v tag="$tag" '
         BEGIN { OFS = "\t" }
-        /^Skipping / { sub(/^Skipping /, ""); print "SKIP", $0; next }
+        /^Skipping / { sub(/^Skipping /, ""); print tag, "SKIP", $0; next }
         /^220-only log evidence/ { section = "ref"; next }
         /^Log evidence relative/ { section = "rows"; next }
         NF == 0 { next }
         section == "ref" {
-            if ($0 ~ /not available/) print "REF", $1, "not available"
-            else print "REF", $1, $5 " ± " $7
+            if ($0 !~ /not available/) print tag, "REF", $1, $5 " ± " $7
             next
         }
         section == "rows" {
             if ($1 == "directory") next
             lnz = $2 " ± " $4
-            if ($5 == "n/a") print "ROW", $1, lnz, "n/a", $6 " (not available)"
-            else print "ROW", $1, lnz, $5 " ± " $7, $8
+            if ($5 == "n/a") print tag, "ROW", $1, lnz, "n/a"
+            else print tag, "ROW", $1, lnz, $5 " ± " $7
         }
     '
 }
 
-RECORDS=$(parse_evidence)
-if ! grep -q '^ROW' <<< "$RECORDS" && ! grep -q '^REF' <<< "$RECORDS"; then
-    echo "Error: no evidence results found in '$EVIDENCE_FILE'" \
-         "(is it the output of compare_evidence.py?)" >&2
+RECORDS=$(parse_evidence "$EVIDENCE_FILE" U; parse_evidence "$CUT_EVIDENCE_FILE" C)
+if ! grep -qE $'^[UC]\t(ROW|REF)' <<< "$RECORDS"; then
+    echo "Error: no evidence results found in '$EVIDENCE_FILE' or" \
+         "'$CUT_EVIDENCE_FILE' (are they the output of print_evidences.py?)" >&2
     exit 1
 fi
 
-# The wavelet counts that have plots here, in numerical order, taken from
-# file names of the form wav<w>_<mode>.png.
-wavelet_counts() {
-    local f w
-    for f in wav[0-9]*_*.png; do
-        [[ -f $f ]] || continue
-        w=${f#wav}
-        w=${w%%_*}
-        [[ $w =~ ^[0-9]+$ ]] && echo "$w"
-    done | sort -n -u
-    return 0
-}
-
-# Plot order: by wavelet count, smallest first. Within each, the 220-only
-# plot first, then the other plots, for the runs without dbeta/dphi and then
-# for the "d" runs.
-ordered_plots() {
-    local w prefix f
-    for w in $(wavelet_counts); do
-        for prefix in "wav${w}_" "wav${w}_d"; do
-            [[ -f ${prefix}220.png ]] && echo "${prefix}220.png"
-            for f in "$prefix"[0-9]*.png; do
-                [[ -f $f && $f != "${prefix}220.png" ]] && echo "$f"
-            done
-        done
-    done
-    return 0
-}
-
-# Plot file for a run directory: qnm[d]220[_<mode>]-<w>wavelet ->
-# wav<w>_[d]<mode>.png, e.g. qnmd220_330-2wavelet -> wav2_d330.png.
-dir_png() {
-    local dir=$1 w
-    w=${dir##*-}
-    w=${w%wavelet}
-    printf 'wav%s_%s.png' "$w" "$(dir_mode "$dir")"
-}
-
-# Run name for a table row, linked to its plot's anchor if the plot exists.
-linked_title() {
-    local dir=$1 title png
-    title=$(dir_title "$dir")
-    png=$(dir_png "$dir")
-    if [[ -f $png ]]; then
-        printf '[%s](#%s)' "$title" "${png%.png}"
-    else
-        printf '%s' "$title"
-    fi
-}
-
-# The ROW records sorted from highest to lowest Δ ln Z, with "n/a" rows last.
-# sort -s keeps ties (and the n/a rows) in their original order.
-sorted_rows() {
-    local kind dir lnz diff base
-    while IFS=$'\t' read -r kind dir lnz diff base; do
-        [[ $kind == ROW ]] || continue
-        if [[ $diff == n/a ]]; then
-            printf '1\t0\t%s\t%s\t%s\t%s\n' "$dir" "$lnz" "$diff" "$base"
-        else
-            printf '0\t%s\t%s\t%s\t%s\t%s\n' "${diff%% *}" "$dir" "$lnz" "$diff" "$base"
-        fi
-    done <<< "$RECORDS" | sort -s -t $'\t' -k1,1n -k2,2nr | cut -f 3-
-    return 0
-}
-
-# Δ ln Z of the run a plot comes from, or nothing if it has none. The plot
-# wav<w>_[d]<mode>.png comes from qnm[d]220[_<mode>]-<w>wavelet; the 220-only
-# reference runs count as 0.
-plot_delta() {
-    local png=$1 w mode d="" dir
-    w=${png#wav}
-    w=${w%%_*}
-    mode=${png#wav*_}
-    mode=${mode%.png}
-    if [[ $mode == d* ]]; then
-        d=d
-        mode=${mode#d}
-    fi
-    if [[ $mode == 220 ]]; then
-        dir=qnm${d}220-${w}wavelet
-    else
-        dir=qnm${d}220_${mode}-${w}wavelet
-    fi
-    printf '%s\n' "$RECORDS" | awk -F'\t' -v dir="$dir" '
-        $1 == "ROW" && $2 == dir && $4 != "n/a" { split($4, a, " "); print a[1]; exit }
-        $1 == "REF" && $2 == dir && $3 != "not available" { print 0; exit }
-    '
-}
-
-# The plots in highest-to-lowest Δ ln Z order; plots without a Δ ln Z keep
-# their ordered_plots order at the end.
-sorted_plots() {
-    local png delta i=0
-    while IFS= read -r png; do
-        [[ -n $png ]] || continue
-        i=$((i + 1))
-        delta=$(plot_delta "$png")
-        if [[ -z $delta ]]; then
-            printf '1\t0\t%s\t%s\n' "$i" "$png"
-        else
-            printf '0\t%s\t%s\t%s\n' "$delta" "$i" "$png"
-        fi
-    done <<< "$(ordered_plots)" | sort -t $'\t' -k1,1n -k2,2nr -k3,3n | cut -f 4
+# One line per run with both sets, sorted, as tab-separated
+#   <dir> <ln Z> <Δ ln Z> <ln Z cut> <Δ ln Z cut>
+# The reference runs get Δ ln Z = 0 in the set they appear in.
+merged_rows() {
+    printf '%s\n' "$RECORDS" | awk -F'\t' -v sortby="$SORT_BY" '
+        BEGIN { OFS = "\t" }
+        $2 == "REF" || $2 == "ROW" {
+            dir = $3
+            if (!(dir in seen)) { seen[dir] = 1; order[++n] = dir }
+            delta = ($2 == "REF") ? "0 (reference)" : $5
+            lnz[$1, dir] = $4
+            dl[$1, dir] = delta
+        }
+        END {
+            key = (sortby == "cut") ? "C" : "U"
+            for (i = 1; i <= n; i++) {
+                dir = order[i]
+                u = ((("U", dir) in lnz) ? lnz["U", dir] : "n/a")
+                du = ((("U", dir) in dl) ? dl["U", dir] : "n/a")
+                c = ((("C", dir) in lnz) ? lnz["C", dir] : "n/a")
+                dc = ((("C", dir) in dl) ? dl["C", dir] : "n/a")
+                d = ((key, dir) in dl) ? dl[key, dir] : "n/a"
+                split(d, parts, " ")
+                # sort keys: rows with no Δ ln Z last, then by Δ ln Z
+                if (d == "n/a") { missing = 1; value = 0 }
+                else { missing = 0; value = parts[1] + 0 }
+                print missing, value, i, dir, u, du, c, dc
+            }
+        }
+    ' | sort -t $'\t' -k1,1n -k2,2gr -k3,3n | cut -f 4-
     return 0
 }
 
 COMBINED_PLOT=combined_common.png
-COMBINED_TITLE="Combined posterior from all runs"
-if [[ ! -f $COMBINED_PLOT ]]; then
-    echo "Warning: $COMBINED_PLOT not found; leaving a link to it in the report" >&2
-fi
-
-# Markdown image line for a plot, linked by a path relative to the report,
-# which is expected to be in the same directory as the plots. Link targets
-# can't contain spaces unless wrapped in <...>.
-image_line() {
-    local title=$1 path=$2
-    if [[ $path == *" "* ]]; then
-        echo "![$title](<$path>)"
-    else
-        echo "![$title]($path)"
+COMBINED_CUT_PLOT=combined_common_cut.png
+for plot in "$COMBINED_PLOT" "$COMBINED_CUT_PLOT"; do
+    if [[ ! -f $plot ]]; then
+        echo "Warning: $plot not found; leaving a link to it in the report" >&2
     fi
+done
+
+# Markdown image line for a plot, linked by a path relative to the report.
+image_line() {
+    echo "![$1]($(link_target "$2"))"
 }
 
 {
     echo "# Ringdown mode comparison"
     echo
-    echo "## $COMBINED_TITLE"
+    echo "## Combined posterior from all runs"
     echo
-    image_line "$COMBINED_TITLE" "$COMBINED_PLOT"
+    image_line "Combined posterior from all runs" "$COMBINED_PLOT"
+    echo
+    echo "## Combined posterior from all cut runs"
+    echo
+    echo "From the posterior_cut.hdf files, each run weighted by its corrected"
+    echo "evidence."
+    echo
+    image_line "Combined posterior from all cut runs" "$COMBINED_CUT_PLOT"
     echo
     echo "## Log evidence"
     echo
     echo "Δ ln Z is each run's log evidence minus that of the matching 220-only run"
-    echo "(the natural-log Bayes factor against the 220-only model)."
+    echo "(the natural-log Bayes factor against the 220-only model). The cut columns"
+    echo "are from the posterior_cut.hdf files: the posteriors cut on the intrinsic"
+    echo "amplitudes ringdown__amp<lmn> (all modes but 220 and 221), with their"
+    echo "evidences corrected for the restricted prior (each file's"
+    echo "evidence_cut_constraint attribute records its cut)."
+    echo "Rows are sorted by the Δ ln Z of the $SORT_BY runs."
     echo
-    echo "| Modes | ln Z | Δ ln Z |"
-    echo "|---|---:|---:|"
-    while IFS=$'\t' read -r dir lnz diff base; do
+    echo "| Modes | ln Z | Δ ln Z | ln Z (cut) | Δ ln Z (cut) |"
+    echo "|---|---:|---:|---:|---:|"
+    while IFS=$'\t' read -r dir lnz diff lnz_cut diff_cut; do
         [[ -n $dir ]] || continue
-        printf '| %s | %s | %s |\n' "$(linked_title "$dir")" "$lnz" "$diff"
-    done <<< "$(sorted_rows)"
-    echo
-    echo "### 220-only reference evidence"
-    echo
-    echo "| Modes | ln Z |"
-    echo "|---|---:|"
-    while IFS=$'\t' read -r kind dir value; do
-        [[ $kind == REF ]] || continue
-        printf '| %s | %s |\n' "$(linked_title "$dir")" "$value"
-    done <<< "$RECORDS"
+        printf '| %s | %s | %s | %s | %s |\n' "$(linked_title "$dir")" \
+            "$lnz" "$diff" "$lnz_cut" "$diff_cut"
+    done <<< "$(merged_rows)"
 
-    if grep -q '^SKIP' <<< "$RECORDS"; then
+    if grep -qE $'^[UC]\tSKIP' <<< "$RECORDS"; then
         echo
         echo "### Skipped runs"
         echo
-        while IFS=$'\t' read -r kind message; do
+        while IFS=$'\t' read -r tag kind message; do
             if [[ $kind == SKIP ]]; then
-                echo "- $message"
+                if [[ $tag == C ]]; then
+                    echo "- cut: $message"
+                else
+                    echo "- $message"
+                fi
             fi
         done <<< "$RECORDS"
     fi
-
-    echo
-    echo "## Posterior plots"
-    PLOTS=$(sorted_plots)
-    if [[ -z $PLOTS ]]; then
-        echo
-        echo "No wav<w>_*.png plots found."
-    fi
-    while IFS= read -r png; do
-        [[ -n $png ]] || continue
-        w=${png#wav}
-        w=${w%%_*}
-        mode=${png#wav*_}
-        mode=${mode%.png}
-        title=$(mode_title "$mode")
-        if [[ $w != 1 ]]; then
-            title="$title, $w wavelet"
-        fi
-        echo
-        # Explicit anchor, so the table links don't depend on how a given
-        # Markdown viewer turns headings into anchors.
-        echo "<a id=\"${png%.png}\"></a>"
-        echo
-        echo "### $title"
-        echo
-        image_line "$title" "$png"
-    done <<< "$PLOTS"
 } > "$OUTPUT_FILE"
 
 echo "Wrote $OUTPUT_FILE"
-

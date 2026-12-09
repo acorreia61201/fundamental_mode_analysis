@@ -4,4 +4,4 @@
 	 'ra: 3.5' \
 	 'dec: 0.73' \
 	 '(delta_tc + t_switch)/0.0014606131567130014:10' \
-	 'inclination:2.6179938779914944' \
+	 'ringdown__inclination:2.6179938779914944' \

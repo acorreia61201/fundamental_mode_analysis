@@ -13,11 +13,17 @@ The difference is the natural-log Bayes factor of that run against the
 220-only run. Its error is the two evidence errors added in quadrature.
 
 Directories without an .hdf file are skipped. If a directory has more than
-one .hdf file, set INPUT_NAME below to choose which one to read.
+one .hdf file, the raw PE output INFERENCE.hdf is read; use --input-name to
+choose another file, or --cut to read only the posterior_cut.hdf files
+written by cut_all_evidences.py (whose evidences have been corrected for
+the amplitude cut). Directories without the chosen file are skipped.
 
-Usage: ./compare_evidence.py
+Usage: ./print_evidences.py [--cut | --input-name NAME]
+  e.g. ./print_evidences.py > evidences.txt
+       ./print_evidences.py --cut > evidences_cut.txt
 """
 
+import argparse
 import glob
 import math
 import os
@@ -25,7 +31,9 @@ import sys
 
 from pycbc.inference.io import loadfile
 
-INPUT_NAME = ""  # e.g. "result.hdf"; empty = use the one *.hdf file
+INPUT_NAME = ""  # set from the command line; empty = auto-detect
+RAW_NAME = "INFERENCE.hdf"  # preferred when a directory has several files
+CUT_NAME = "posterior_cut.hdf"
 BASELINES = {"qnm220": "qnm220-1wavelet", "qnmd220": "qnmd220-1wavelet"}
 
 
@@ -42,7 +50,10 @@ def find_input(dirname):
             return None
         return path
     if len(files) > 1:
-        print(f"Skipping {dirname}: several .hdf files, set INPUT_NAME: "
+        raw = os.path.join(dirname, RAW_NAME)
+        if os.path.isfile(raw):
+            return raw
+        print(f"Skipping {dirname}: several .hdf files, use --input-name: "
               + ", ".join(os.path.basename(f) for f in files))
         return None
     return files[0]
@@ -64,7 +75,22 @@ def family(dirname):
     return "qnmd220" if dirname.startswith("qnmd220") else "qnm220"
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--cut", action="store_true",
+                       help=f"read only the {CUT_NAME} files")
+    group.add_argument("--input-name", default="",
+                       help="read this file in every directory")
+    return parser.parse_args()
+
+
 def main():
+    global INPUT_NAME
+    opts = parse_args()
+    INPUT_NAME = CUT_NAME if opts.cut else opts.input_name
+
     # Work from the directory containing this script.
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -73,6 +99,8 @@ def main():
     if not dirs:
         sys.exit("No qnm220* or qnmd220* directories found")
 
+    if INPUT_NAME:
+        print(f"Log evidence from the {INPUT_NAME} files")
     evidence = {}
     for d in dirs:
         path = find_input(d)

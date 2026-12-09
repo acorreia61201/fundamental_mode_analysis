@@ -1,35 +1,50 @@
 #!/usr/bin/env bash
 # Generate and run pycbc_inference_plot_posterior scripts, one per run.
 #
-# Three lists below choose which runs to plot; every combination is tried:
-#   MODES     the modes in addition to the 220. Each entry is either
-#               220            the 220-only run (no ringdown__amp<lmn> parameter)
-#               <lmn>[_<lmn>]  one or more extra modes joined by "_", e.g. 221,
-#                              330 or 330_210; plots ringdown__amp<lmn> for each
-#   PREFIXES  qnm and/or qnmd. qnmd runs also plot ringdown__dbetarad and
-#             ringdown__dphisamp; qnm runs do not.
-#   WAVELETS  the wavelet counts w, any positive integers, e.g. (1 2 3)
-# Each combination is read from the directory
-#   <prefix>220-<w>wavelet/          for MODES entry 220
-#   <prefix>220_<lmn>-<w>wavelet/    otherwise, e.g. qnmd220_330_210-2wavelet/
-# and plotted to wav<w>_<mode>.png, with "d" before the mode for qnmd runs,
-# e.g. wav1_330.png, wav2_d330_210.png. The directories are expected next to
-# this script.
+# Every run directory next to this script is plotted, i.e. every directory
+#   <prefix>220-<w>wavelet/          the 220-only run
+#   <prefix>220_<lmn>-<w>wavelet/    with extra modes, e.g. qnmd220_330_210-2wavelet/
+# with prefix qnm or qnmd and w a positive wavelet count. Each run is plotted
+# to wav<w>_<mode>.png, with "d" before the mode for qnmd runs, e.g.
+# wav1_220.png, wav1_330.png, wav2_d330_210.png. Every run plots
+# ringdown__amp<lmn> for each of its extra modes; qnmd runs also plot
+# ringdown__dbetarad and ringdown__dphisamp.
 #
-# If INPUT_NAME is empty, the single *.hdf file in each directory is used;
-# set INPUT_NAME to pick a specific file name.
+# Three lists below can limit which runs are plotted; an empty list allows
+# everything:
+#   MODES     the modes in addition to the 220: 220 for the 220-only run,
+#             otherwise "_"-joined lmn strings, e.g. (220 330 330_210)
+#   PREFIXES  qnm and/or qnmd, e.g. (qnmd)
+#   WAVELETS  the wavelet counts, e.g. (1 2)
 #
-# If expected_params.txt exists next to this script, its contents replace the
-# default --expected-parameters section, and the (delta_tc + t_switch)/<x>
-# expression in --parameters is taken from the matching line in that file.
+# If INPUT_NAME is empty, the single *.hdf file in each directory is used, or
+# INFERENCE.hdf if there are several; set INPUT_NAME (or use --input-name) to
+# pick a specific file name.
+#
+# With --cut, only the posterior_cut.hdf files written by cut_all_evidences.py
+# are read, and the plots and scripts get a "_cut" suffix (wav1_330_cut.png,
+# plot_330_cut.sh) so they don't overwrite the plots of the raw PE outputs.
+# Both show the same parameters, including the intrinsic amplitudes
+# ringdown__amp<lmn> that the cut was applied to.
+#
+# The expected (injected) values marked on the plots are read from
+# expected_params.txt next to this script (expected_parameters.txt is also
+# accepted), as written by get_expected_params.py: every '...'-quoted
+# 'parameter:value' entry in it is used, and the (delta_tc + t_switch)/<x>
+# time parameter in --parameters is taken from the entry that uses delta_tc,
+# so the plotted time and its expected value use the same time scale. An
+# entry for 'inclination' is renamed ringdown__inclination. The script stops
+# if the file is missing.
 #
 # A directory with no .hdf file in it is skipped with a message.
 #
-# Usage: ./make_plot_script.sh [--skip-existing]
+# Usage: ./plot_results.sh [--cut] [--skip-existing]
 #   For each run, cds into its directory, writes plot_<mode>.sh there and
 #   runs it; the plot is written next to this script.
 #
 # Options:
+#   -c, --cut             plot the posterior_cut.hdf files, to *_cut.png
+#   -i, --input-name NAME plot the file NAME in every run directory
 #   -s, --skip-existing   skip a run whose plot already exists
 #   -h, --help            show this help
 set -euo pipefail
@@ -37,8 +52,16 @@ set -euo pipefail
 usage() { sed -n '/^# Usage:/,/^set -euo/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'; }
 
 SKIP_EXISTING=0
+CUT=0
+INPUT_OPT=""
 while [[ $# -gt 0 ]]; do
     case $1 in
+        -c|--cut) CUT=1 ;;
+        -i|--input-name)
+            if [[ $# -lt 2 ]]; then
+                echo "Error: $1 needs a file name" >&2; exit 1
+            fi
+            INPUT_OPT=$2; shift ;;
         -s|--skip-existing) SKIP_EXISTING=1 ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Error: unknown option '$1'" >&2; usage >&2; exit 1 ;;
@@ -46,72 +69,89 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-MODES=(220 210 221 330 440 330_210 210_320 330_210_221 330_221 210_221 330_440 330_210_440)
-PREFIXES=(qnm qnmd)  # qnm, qnmd or both, e.g. (qnm qnmd)
-WAVELETS=(1 2 3 4)    # wavelet counts to plot, e.g. (1 2)
+MODES=()      # empty = every mode found, e.g. (220 330 330_210)
+PREFIXES=()   # empty = both qnm and qnmd, e.g. (qnmd)
+WAVELETS=()   # empty = every wavelet count found, e.g. (1 2)
 INPUT_NAME=""   # e.g. "result.hdf"; empty = auto-detect the one *.hdf file
-EXPECTED_FILE=expected_params.txt
+RAW_NAME=INFERENCE.hdf   # used when a directory has several .hdf files
+CUT_NAME=posterior_cut.hdf
+EXPECTED_FILES=(expected_params.txt expected_parameters.txt)   # first found is used
 
-# Used when EXPECTED_FILE is missing. (A function rather than a heredoc inside
-# $(...), which older bash versions such as macOS's bash 3.2 fail to parse.)
-default_expected() {
-    cat <<'EOF'
-        --expected-parameters \
-                'ringdown__final_mass:352.8710353022861' \
-                'ringdown__final_spin:0.68646' \
-                'ra:3.5' \
-                'dec:0.73' \
-                '(delta_tc + t_switch)/0.0017380630900662123:10' \
-                'ringdown__inclination:0.5235987755982988' \
-EOF
-}
+if [[ $CUT -eq 1 && -n $INPUT_OPT ]]; then
+    echo "Error: use --cut or --input-name, not both" >&2
+    exit 1
+fi
+SUFFIX=""   # added to the plot and script names
+if [[ $CUT -eq 1 ]]; then
+    INPUT_NAME=$CUT_NAME
+    SUFFIX=_cut
+elif [[ -n $INPUT_OPT ]]; then
+    INPUT_NAME=$INPUT_OPT
+fi
+if [[ -n $INPUT_NAME ]]; then
+    echo "Plotting the $INPUT_NAME file of each run" >&2
+fi
 
 # Work from the directory containing this script, wherever it is run from.
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$SCRIPT_DIR"
 
-# Read the --expected-parameters section, cleaning it up so it can be pasted
-# into the middle of the command: drop CRLF endings, trailing spaces and blank
-# lines, and make sure every line ends with a continuation backslash.
-load_expected() {
-    local raw line out=""
-    if [[ -f $EXPECTED_FILE ]]; then
-        echo "Using expected parameters from $EXPECTED_FILE" >&2
-        raw=$(sed -e 's/\r$//' -e 's/[[:space:]]*$//' -e '/^$/d' "$EXPECTED_FILE")
-    else
-        echo "No $EXPECTED_FILE found; using the default expected parameters" >&2
-        raw=$(default_expected)
+EXPECTED_FILE=""
+for f in "${EXPECTED_FILES[@]}"; do
+    if [[ -f $f ]]; then
+        EXPECTED_FILE=$f
+        break
     fi
-    if [[ $(head -n 1 <<< "$raw") != *--expected-parameters* ]]; then
-        echo "Error: first line of $EXPECTED_FILE must contain --expected-parameters" >&2
-        return 1
+done
+if [[ -z $EXPECTED_FILE ]]; then
+    echo "Error: no ${EXPECTED_FILES[0]} in $SCRIPT_DIR (write it with" \
+         "get_expected_params.py)" >&2
+    exit 1
+fi
+
+# The expected values: every '...'-quoted entry of the file,
+# e.g. 'ringdown__final_mass:352.87'.
+EXPECTED=()
+while IFS= read -r entry; do
+    # older files call the inclination 'inclination'; in the results it is
+    # ringdown__inclination
+    if [[ $entry == inclination:* ]]; then
+        entry=ringdown__$entry
     fi
-    while IFS= read -r line; do
-        [[ $line == *\\ ]] || line="$line \\"
-        out+="$line"$'\n'
-    done <<< "$raw"
-    printf '%s' "$out"
-}
+    EXPECTED+=("$entry")
+done < <(sed 's/\r$//' "$EXPECTED_FILE" | grep -o "'[^']*'" | tr -d "'")
+if [[ ${#EXPECTED[@]} -eq 0 ]]; then
+    echo "Error: no quoted 'parameter:value' entries in $EXPECTED_FILE" >&2
+    exit 1
+fi
+echo "Expected parameters from $SCRIPT_DIR/$EXPECTED_FILE:" >&2
+printf '  %s\n' "${EXPECTED[@]}" >&2
 
-EXPECTED_BLOCK=$(load_expected)
+# The --expected-parameters section of the plot scripts, one entry per line.
+EXPECTED_BLOCK="        --expected-parameters \\"
+for entry in "${EXPECTED[@]}"; do
+    EXPECTED_BLOCK+=$'\n'"                '${entry}' \\"
+done
 
-# The time parameter: everything before the last colon on the
-# (delta_tc + t_switch) line, e.g. (delta_tc + t_switch)/0.0017380630900662123
-time_key() {
-    printf '%s\n' "$EXPECTED_BLOCK" | grep -m 1 'delta_tc' \
-        | sed -n "s/^[[:space:]]*'\(.*\):[^:]*'[[:space:]]*\\\\$/\1/p"
-}
-TIME_KEY=$(time_key || true)
+# The plotted time parameter, e.g. (delta_tc + t_switch)/0.0017380630900662123:
+# the part before the last colon of the expected entry that uses delta_tc.
+TIME_KEY=""
+for entry in "${EXPECTED[@]}"; do
+    if [[ $entry == *delta_tc* ]]; then
+        TIME_KEY=${entry%:*}
+        break
+    fi
+done
 if [[ -z $TIME_KEY ]]; then
-    TIME_KEY='(delta_tc + t_switch)/0.0017380630900662123'
-    echo "Warning: no (delta_tc + t_switch) line in the expected parameters;" \
-         "using $TIME_KEY" >&2
+    echo "Error: no (delta_tc + t_switch) entry in $EXPECTED_FILE" >&2
+    exit 1
 fi
 echo "Time parameter: $TIME_KEY" >&2
 TIME_LINE="                '${TIME_KEY}:\$t_{ringdown}~(M_f^{inj})\$' \\"
 
 # Print the input file for a directory. Returns 2 if the directory has no
-# .hdf file at all (the caller skips it), 1 for any other problem.
+# .hdf file at all, or (with INPUT_NAME set) not that file (the caller skips
+# it), 1 for any other problem.
 find_input() {
     local dir=$1
     if [[ ! -d $dir ]]; then
@@ -124,56 +164,79 @@ find_input() {
     fi
     if [[ -n $INPUT_NAME ]]; then
         if [[ ! -f $dir/$INPUT_NAME ]]; then
-            echo "Error: '$dir/$INPUT_NAME' not found" >&2
-            return 1
+            return 2
         fi
         echo "$dir/$INPUT_NAME"
         return 0
     fi
     if [[ ${#files[@]} -gt 1 ]]; then
-        echo "Error: several .hdf files in '$dir'; set INPUT_NAME:" >&2
+        if [[ -f $dir/$RAW_NAME ]]; then
+            echo "$dir/$RAW_NAME"
+            return 0
+        fi
+        echo "Error: several .hdf files in '$dir'; use --input-name:" >&2
         printf '  %s\n' "${files[@]}" >&2
         return 1
     fi
     echo "${files[0]}"
 }
 
-for LIST in MODES PREFIXES WAVELETS; do
-    if eval "[[ \${#$LIST[@]} -eq 0 ]]"; then
-        echo "Error: $LIST is empty" >&2
-        exit 1
-    fi
-done
-for MODE in "${MODES[@]}"; do
+for MODE in ${MODES[@]+"${MODES[@]}"}; do
     if [[ ! $MODE =~ ^[0-9]{3}(_[0-9]{3})*$ ]]; then
         echo "Error: MODES entry '$MODE' is not 220 or a '_'-separated list of" \
              "three-digit lmn strings (use PREFIXES for qnmd runs)" >&2
         exit 1
     fi
 done
-for PREFIX in "${PREFIXES[@]}"; do
+for PREFIX in ${PREFIXES[@]+"${PREFIXES[@]}"}; do
     if [[ $PREFIX != qnm && $PREFIX != qnmd ]]; then
         echo "Error: PREFIXES entries must be qnm or qnmd (got '$PREFIX')" >&2
         exit 1
     fi
 done
-for W in "${WAVELETS[@]}"; do
+for W in ${WAVELETS[@]+"${WAVELETS[@]}"}; do
     if [[ ! $W =~ ^[1-9][0-9]*$ ]]; then
         echo "Error: WAVELETS entries must be positive integers (got '$W')" >&2
         exit 1
     fi
 done
 
-# Every (wavelet count, prefix, mode) combination to plot, as
-# "<w>:<prefix>:<mode>".
-JOBS=()
-for W in "${WAVELETS[@]}"; do
-    for PREFIX in "${PREFIXES[@]}"; do
-        for MODE in "${MODES[@]}"; do
-            JOBS+=("$W:$PREFIX:$MODE")
-        done
+# True if $1 is in the remaining arguments, or if there are none (an empty
+# list allows everything).
+allowed() {
+    local want=$1 x
+    shift
+    [[ $# -eq 0 ]] && return 0
+    for x in "$@"; do
+        [[ $x == "$want" ]] && return 0
     done
-done
+    return 1
+}
+
+# Every run directory here, as "<w>:<prefix>:<mode>", sorted by wavelet
+# count, then prefix, then mode.
+RUN_RE='^(qnmd?)220(_([0-9]{3}(_[0-9]{3})*))?-([1-9][0-9]*)wavelet$'
+JOBS=()
+while IFS= read -r JOB; do
+    [[ -n $JOB ]] && JOBS+=("$JOB")
+done < <(
+    for DIR in qnm*220*-*wavelet; do
+        [[ -d $DIR && $DIR =~ $RUN_RE ]] || continue
+        PREFIX=${BASH_REMATCH[1]}
+        MODE=${BASH_REMATCH[3]:-220}
+        W=${BASH_REMATCH[5]}
+        allowed "$PREFIX" ${PREFIXES[@]+"${PREFIXES[@]}"} || continue
+        allowed "$MODE" ${MODES[@]+"${MODES[@]}"} || continue
+        allowed "$W" ${WAVELETS[@]+"${WAVELETS[@]}"} || continue
+        printf '%s:%s:%s\n' "$W" "$PREFIX" "$MODE"
+    done | sort -t : -k1,1n -k2,2 -k3,3
+)
+if [[ ${#JOBS[@]} -eq 0 ]]; then
+    echo "Error: no run directories (qnm[d]220[_<modes>]-<w>wavelet) to plot" \
+         "in $SCRIPT_DIR" >&2
+    exit 1
+fi
+echo "Plotting ${#JOBS[@]} runs" >&2
 
 SKIPPED=()
 SKIPPED_EXISTING=()
@@ -196,7 +259,7 @@ for JOB in "${JOBS[@]}"; do
         IFS=_ read -r -a AMPS <<< "$MODE"
     fi
 
-    PNG=${TAG}.png
+    PNG=${TAG}${SUFFIX}.png
     if [[ $SKIP_EXISTING -eq 1 && -f $PNG ]]; then
         echo "Skipping $TAG: $PNG already exists"
         SKIPPED_EXISTING+=("$TAG")
@@ -206,14 +269,14 @@ for JOB in "${JOBS[@]}"; do
     RC=0
     INPUT=$(find_input "$DIR") || RC=$?
     if [[ $RC -eq 2 ]]; then
-        echo "Skipping $TAG: no .hdf file in $DIR"
+        echo "Skipping $TAG: no ${INPUT_NAME:-.hdf file} in $DIR"
         SKIPPED+=("$TAG")
         continue
     elif [[ $RC -ne 0 ]]; then
         exit "$RC"
     fi
     INPUT=${INPUT##*/}   # file name only, since we run from inside $DIR
-    OUT=plot_${D}${MODE}.sh
+    OUT=plot_${D}${MODE}${SUFFIX}.sh
 
     cd "$DIR"
 
@@ -274,7 +337,7 @@ EOF
 done
 
 if [[ ${#SKIPPED[@]} -gt 0 ]]; then
-    echo "Skipped (no .hdf file): ${SKIPPED[*]}"
+    echo "Skipped (no ${INPUT_NAME:-.hdf file}): ${SKIPPED[*]}"
 fi
 if [[ ${#SKIPPED_EXISTING[@]} -gt 0 ]]; then
     echo "Skipped (png already exists): ${SKIPPED_EXISTING[*]}"
