@@ -5,6 +5,10 @@ Each run is in its own directory,
 
     runs/{event}_injections/{injection}/qnm{modes}-{n}wavelet/
 
+or, for runs on the real data (--real),
+
+    runs/{event}_real/qnm{modes}-{n}wavelet/
+
 which gets a submit.sh that runs pycbc_inference (with MPI) on these config
 files (see configs/README.md):
 
@@ -18,8 +22,14 @@ files (see configs/README.md):
     configs/prior_ringdown_{modes}.ini
     configs/prior_inspiral_{n}wavelet.ini
 
+For real-data runs, the data and injection files are replaced by the single
+file configs/data-{event}_real.ini, which reads the event's frame files from
+data/{event}/ (these are not in the repository, and must be put there before
+the runs are started), and the default gate is gate_fixed_edge_invpsd.
+
 The paths in the config files are relative to the run directory, which is
-four levels below this directory; submit.sh must be submitted from the run
+four levels below this directory for injections and three for the real
+data; submit.sh must be submitted from the run
 directory (cd into it, then sbatch submit.sh). The results are written to
 INFERENCE.hdf there.
 
@@ -28,6 +38,11 @@ injection:
 
     python make_runs.py --event gw190521 --injection nrsur_q4_nonspin_snr20 \\
         --modes 220_330 --nwavelets 1 2 3
+
+and for the same runs on the real data:
+
+    python make_runs.py --event gw190521 --real --modes 220_330 \\
+        --nwavelets 1 2 3
 
 Existing submit scripts are not overwritten, unless --force is given.
 """
@@ -137,8 +152,19 @@ mpirun -np $SLURM_NTASKS --bind-to none -- \\
 '''
 
 
+# the default gates of injection and real-data runs
+INJECTION_GATE = 'gate_fixed_edge_1s'
+REAL_GATE = 'gate_fixed_edge_invpsd'
+
+
 def run_dir(event, injection, modes, nwavelets):
-    """The directory of a run, relative to this directory."""
+    """The directory of a run, relative to this directory. An injection of
+    None means the real data; those runs are three levels below this
+    directory (rather than four, as for injections), which the paths in
+    data-{event}_real.ini assume."""
+    if injection is None:
+        return os.path.join('runs', f'{event}_real',
+                            f'qnm{modes}-{nwavelets}wavelet')
     return os.path.join('runs', f'{event}_injections', injection,
                         f'qnm{modes}-{nwavelets}wavelet')
 
@@ -146,7 +172,14 @@ def run_dir(event, injection, modes, nwavelets):
 def config_files(event, injection, modes, nwavelets, data, gate):
     """The config files of a run, in the order they are given to
     pycbc_inference. Skips generic data file for SXS injections;
-    these need to be generated as frame files on Zest."""
+    these need to be generated as frame files on Zest. An injection of None
+    means the real data, which is set up entirely by
+    data-{event}_real.ini (there is no injection file)."""
+    if injection is None:
+        return ['model.ini', 'sampler.ini', f'data-{event}_real.ini',
+                f'{gate}.ini', 'prior_common.ini',
+                f'prior_ringdown_{modes}.ini',
+                f'prior_inspiral_{nwavelets}wavelet.ini']
     if 'sxs' not in injection:
         return ['model.ini', 'sampler.ini', data,
                 f'data-{event}_{injection}.ini', f'{gate}.ini', 'prior_common.ini',
@@ -165,10 +198,14 @@ def default_seed(rundir):
 
 
 def make_submit(event, injection, modes, nwavelets, data='data.ini',
-                gate='gate_fixed_edge_1s', ntasks=192,
+                gate=None, ntasks=192,
                 partition='compute_zone2', mem_per_cpu='1500M', seed=None):
     """Returns the run directory (relative to this directory) and the text of
-    the submit script of a run."""
+    the submit script of a run. An injection of None means the real data.
+    The gate defaults to gate_fixed_edge_1s for injections and
+    gate_fixed_edge_invpsd for the real data."""
+    if gate is None:
+        gate = REAL_GATE if injection is None else INJECTION_GATE
     rundir = run_dir(event, injection, modes, nwavelets)
     absdir = os.path.join(HERE, rundir)
     files = config_files(event, injection, modes, nwavelets, data, gate)
@@ -180,7 +217,8 @@ def make_submit(event, injection, modes, nwavelets, data='data.ini',
     configs = ''.join(
         f'        {os.path.relpath(os.path.join(CONFIGS, f), absdir)} \\\n'
         for f in files)
-    name = f'{event}-{injection}-qnm{modes}-{nwavelets}wavelet'
+    label = 'real' if injection is None else injection
+    name = f'{event}-{label}-qnm{modes}-{nwavelets}wavelet'
     text = SUBMIT.format(
         name=name, layout=layout(ntasks, partition, mem_per_cpu),
         bindscript=os.path.relpath(BINDSCRIPT, absdir), configs=configs,
@@ -193,9 +231,14 @@ def main():
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--event', required=True,
                         help='e.g. gw190521')
-    parser.add_argument('--injection', required=True,
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--injection',
                         help='e.g. nrsur_q4_nonspin_snr20; needs '
                              'configs/data-{event}_{injection}.ini')
+    source.add_argument('--real', action='store_true',
+                        help="run on the event's real data instead of an "
+                             'injection; needs configs/data-{event}_real.ini '
+                             '(--data is then not used)')
     parser.add_argument('--modes', default='220_330',
                         help='the ringdown modes; needs '
                              'configs/prior_ringdown_{modes}.ini (default '
@@ -206,9 +249,10 @@ def main():
     parser.add_argument('--data', default='data.ini',
                         help="the event's data config file (default "
                              "data.ini)")
-    parser.add_argument('--gate', default='gate_fixed_edge_1s',
+    parser.add_argument('--gate',
                         help='the gate config file, without .ini (default '
-                             'gate_fixed_edge_1s)')
+                             f'{INJECTION_GATE} for injections, {REAL_GATE} '
+                             'for --real)')
     parser.add_argument('--ntasks', type=int, default=192,
                         help='the number of MPI tasks (default 192)')
     parser.add_argument('--partition', default='compute_zone2',
@@ -223,9 +267,10 @@ def main():
     opts = parser.parse_args()
     if opts.seed is not None and len(opts.nwavelets) > 1:
         parser.error('--seed can only be given with a single --nwavelets')
+    injection = None if opts.real else opts.injection
     for n in opts.nwavelets:
         rundir, text = make_submit(
-            opts.event, opts.injection, opts.modes, n, data=opts.data,
+            opts.event, injection, opts.modes, n, data=opts.data,
             gate=opts.gate, ntasks=opts.ntasks, partition=opts.partition,
             mem_per_cpu=opts.mem_per_cpu, seed=opts.seed)
         submit = os.path.join(HERE, rundir, 'submit.sh')
