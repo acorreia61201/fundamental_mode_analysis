@@ -80,27 +80,30 @@ pycbc_inference_marginalize_posteriors \
 	--input-file "${INPUTS[@]}" \
 	--output-file "$COMBINED" \
 	--combine-via-sampling \
-	--parameters \
-		'ringdown__final_mass' \
-		'ringdown__final_spin' \
-		'ringdown__amp220_snr' \
-		'delta_tc' \
-		't_switch' \
-		'ra' \
-		'dec' \
-		'loglikelihood' \
-		'logwt' \
+	--missing-param-values \
+		'ringdown__amp*:0' \
+		'inspiral__amp{2..4}_snr:0' \
+		'ringdown__dbetarad:0' \
+		'ringdown__dphisamp:3.141592653589793' \
 	--force
 
 pycbc_inference_plot_posterior \
         --input-file "$COMBINED" \
         --output-file "$PNG" \
         --parameters \
-                'ringdown__final_mass:$M_f$' \
-                'ringdown__final_spin:$\chi_f$' \
-                "$TIME_KEY"':$t_{ringdown}~(M_f^{inj})$' \
-                'ra:$\alpha$' \
-                'dec:$\delta$' \
+		'ringdown__final_mass:$M_f$' \
+		'ringdown__final_spin:$\chi_f$' \
+		'ra' 'dec' \
+		"$TIME_KEY"':$t_{ringdown}~(M_f^{inj})$' \
+		'ringdown__amp220_snr:$\rho_{220}$' \
+		'ringdown__amp330:$A_{330}/A_{220}$' \
+		'ringdown__amp210:$A_{210}/A_{220}$' \
+		'ringdown__phi330:$\Delta\phi_{330}$' \
+		'ringdown__phi210:$\Delta\phi_{210}$' \
+		'ringdown__dbetarad * pi:$\Delta\beta$' \
+		'ringdown__dphisamp - pi:$\Delta\phi$' \
+		'inspiral__amp1_snr:$\rho_1$' \
+		'inspiral__amp2_snr:$\rho_2$' \
 	--expected-parameters "${EXPECTED[@]}" \
         --plot-scatter \
                 --z-arg loglikelihood \

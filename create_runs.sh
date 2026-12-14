@@ -61,6 +61,6 @@ for i in "${modes[@]}"; do
         done
 	# the real data (data-{event}_real.ini, with gate_fixed_edge_invpsd)
 	for e in "${real_events[@]}"; do
-		python make_runs.py --event $e --real --modes $i --nwavelets 1 2 3 4
+		python make_runs.py --event $e --real --modes $i --nwavelets 1 2 3
 	done
 done
