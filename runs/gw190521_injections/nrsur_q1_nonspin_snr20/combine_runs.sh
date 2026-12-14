@@ -3,7 +3,7 @@
 # run by its evidence, and plot the parameters common to all of them.
 #
 # Usage: ./combine_runs.sh [--cut]
-#   default  combines */INFERENCE.hdf into combined.hdf and
+#   default  combines */posterior.hdf into combined.hdf and
 #            combined_common.png
 #   --cut    combines only the */posterior_cut.hdf files written by
 #            cut_all_evidences.py (each weighted by its corrected evidence)
@@ -14,7 +14,7 @@
 # this script, wherever it is run from.
 set -euo pipefail
 
-INPUT_NAME=INFERENCE.hdf
+INPUT_NAME=posterior.hdf
 SUFFIX=""
 case ${1:-} in
     "") ;;
@@ -82,7 +82,7 @@ pycbc_inference_marginalize_posteriors \
 	--combine-via-sampling \
 	--missing-param-values \
 		'ringdown__amp*:0' \
-		'inspiral__amp{2..4}_snr:0' \
+		'inspiral__amp*:0' \
 		'ringdown__dbetarad:0' \
 		'ringdown__dphisamp:3.141592653589793' \
 	--force
