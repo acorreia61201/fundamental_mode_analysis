@@ -26,7 +26,19 @@
 #      wav<w>_[d]<mode>.png (from ./plot_results.sh), and each constrained
 #      run's name to wav<w>_[d]<mode>_cut.png (from ./plot_results.sh
 #      --cut); a name whose plot doesn't exist is plain text,
-#   3. any runs print_evidences.py skipped, for either set.
+#   3. a table of the combined log Bayes factor of every mode but the 220,
+#      for the unconstrained and the constrained runs separately. With every
+#      run equally likely a priori, the Bayes factor of a mode lmn is
+#          ln B_lmn = logsumexp(ln Z_k) - logsumexp(ln Z_j)
+#                     + ln N_0 - ln N_lmn,
+#      where the runs k contain the lmn mode and the runs j don't. N_lmn and
+#      N_0 count the qnm220*/qnmd220* directories holding at least one .hdf
+#      file (directories without results are not counted) whose name does
+#      and doesn't contain the mode, e.g. qnm220_330-2wavelet contains the
+#      330. The ln Z are the ones in the first table. A counted run with no
+#      evidence in a set is left out of that set's sums, with a warning.
+#      Rows are sorted from highest to lowest ln B,
+#   4. any runs print_evidences.py skipped, for either set.
 #
 # Usage: ./report.sh [--group] [evidence_file [cut_evidence_file
 #                    [output_file]]]
@@ -230,6 +242,110 @@ table_rows() {
     return 0
 }
 
+# The run directories with results: the qnm220*/qnmd220* directories holding
+# at least one .hdf file. These are the runs counted in N_0 and N_lmn.
+RESULT_DIRS=()
+for d in qnm220*/ qnmd220*/; do
+    [[ -d $d ]] || continue
+    if compgen -G "${d}*.hdf" > /dev/null; then
+        RESULT_DIRS+=("${d%/}")
+    fi
+done
+if [[ ${#RESULT_DIRS[@]} -eq 0 ]]; then
+    echo "Warning: no qnm220*/qnmd220* directory here holds an .hdf file, so" \
+         "the Bayes factors per mode can't be computed" >&2
+fi
+
+# One line per mode (all but the 220) and set, sorted from highest to lowest
+# ln B, as tab-separated
+#   <tag> <mode> <ln B ± error or n/a> <N_lmn> <N_0>
+# with tag U for the unconstrained runs and C for the constrained ones. The
+# error propagates the ln Z errors through the logsumexps (each run's error
+# weighted by its share of the sum). A run with no mode beyond the 220 and
+# 221 has nothing cut, so where it has no constrained evidence its
+# unconstrained evidence is used for the constrained set. Counted runs with
+# no evidence in a set are reported on stderr and left out of its sums; a set
+# with no evidence at all (e.g. no evidences_cut.txt) gets no rows.
+mode_bayes_factors() {
+    printf '%s\n' "$RECORDS" | awk -F'\t' -v dirs="${RESULT_DIRS[*]}" '
+        BEGIN { OFS = "\t" }
+        $2 == "REF" || $2 == "ROW" {
+            split($4, p, " ")
+            lnz[$1, $3] = p[1] + 0
+            err[$1, $3] = p[3] + 0
+            any[$1] = 1
+        }
+        # modes of a directory, e.g. qnmd220_330_210-2wavelet -> 330 210
+        function dir_modes(dir, out,    m, n, i, parts) {
+            m = dir
+            sub(/-[0-9]*wavelet$/, "", m)
+            sub(/^qnmd?220/, "", m)
+            delete out
+            n = split(m, parts, "_")
+            for (i = 1; i <= n; i++) if (parts[i] != "") out[parts[i]] = 1
+        }
+        # ln of the sum of exp(x[i]) over i = 1..n, and its propagated error
+        function lse(x, e, n,    i, mx, s, v) {
+            mx = x[1]
+            for (i = 2; i <= n; i++) if (x[i] > mx) mx = x[i]
+            s = 0
+            for (i = 1; i <= n; i++) s += exp(x[i] - mx)
+            v = 0
+            for (i = 1; i <= n; i++) v += (exp(x[i] - mx) / s * e[i])^2
+            LSE_ERR2 = v
+            return mx + log(s)
+        }
+        END {
+            nd = split(dirs, d, " ")
+            for (i = 1; i <= nd; i++) {
+                dir_modes(d[i], dm)
+                for (m in dm) {
+                    has[i, m] = 1
+                    if (m != "220") modes[m] = 1
+                }
+                uncut_only[i] = 1
+                for (m in dm) if (m != "221") uncut_only[i] = 0
+            }
+            split("U C", tags, " ")
+            for (t = 1; t <= 2; t++) {
+                tag = tags[t]
+                # a set with no evidence file is already warned about above
+                if (!(tag in any)) continue
+                set = (tag == "C") ? "constrained" : "unconstrained"
+                for (m in modes) {
+                    nk = nj = cnt_k = cnt_j = 0
+                    delete xk; delete ek; delete xj; delete ej
+                    for (i = 1; i <= nd; i++) {
+                        if (has[i, m]) cnt_k++; else cnt_j++
+                        src = tag
+                        if (!((tag, d[i]) in lnz) && tag == "C" && uncut_only[i] && (("U", d[i]) in lnz))
+                            src = "U"
+                        if (!((src, d[i]) in lnz)) {
+                            if (!((tag, d[i]) in warned)) {
+                                warned[tag, d[i]] = 1
+                                printf "Warning: %s has an .hdf file but no %s evidence; it is left out of the %s sums\n", \
+                                    d[i], set, set > "/dev/stderr"
+                            }
+                            continue
+                        }
+                        if (has[i, m]) { nk++; xk[nk] = lnz[src, d[i]]; ek[nk] = err[src, d[i]] }
+                        else           { nj++; xj[nj] = lnz[src, d[i]]; ej[nj] = err[src, d[i]] }
+                    }
+                    if (nk == 0 || nj == 0) {
+                        print 1, 0, tag, m, "n/a", cnt_k, cnt_j
+                        continue
+                    }
+                    a = lse(xk, ek, nk); va = LSE_ERR2
+                    b = lse(xj, ej, nj); vb = LSE_ERR2
+                    lnb = a - b + log(cnt_j) - log(cnt_k)
+                    print 0, lnb, tag, m, sprintf("%.3f ± %.3f", lnb, sqrt(va + vb)), cnt_k, cnt_j
+                }
+            }
+        }
+    ' | sort -t $'\t' -k1,1n -k2,2gr -k4,4n | cut -f 3-
+    return 0
+}
+
 COMBINED_PLOT=combined_common.png
 COMBINED_CUT_PLOT=combined_common_cut.png
 for plot in "$COMBINED_PLOT" "$COMBINED_CUT_PLOT"; do
@@ -279,6 +395,25 @@ image_line() {
         [[ -n $dir ]] || continue
         printf '| %s | %s | %s |\n' "$(linked_title "$dir" "$tag")" "$lnz" "$diff"
     done <<< "$(table_rows)"
+
+    echo
+    echo "## Combined Bayes factor per mode"
+    echo
+    echo "The natural-log Bayes factor of each mode (all but the 220) over all the"
+    echo "runs, with every run equally likely a priori:"
+    echo "ln B = logsumexp(ln Z_k) - logsumexp(ln Z_j) + ln N_0 - ln N_lmn, where"
+    echo "the N_lmn runs k contain the mode and the N_0 runs j don't. Only run"
+    echo "directories holding an .hdf file are counted. The unconstrained and"
+    echo "constrained runs are combined separately, from the ln Z in the table"
+    echo "above. Rows are sorted by ln B."
+    echo
+    echo "| Mode | Runs | ln B | N_lmn | N_0 |"
+    echo "|---|---|---:|---:|---:|"
+    while IFS=$'\t' read -r tag mode lnb nk nj; do
+        [[ -n $mode ]] || continue
+        if [[ $tag == C ]]; then set=constrained; else set=unconstrained; fi
+        printf '| %s | %s | %s | %s | %s |\n' "$mode" "$set" "$lnb" "$nk" "$nj"
+    done <<< "$(mode_bayes_factors)"
 
     if grep -qE $'^[UC]\tSKIP' <<< "$RECORDS"; then
         echo
