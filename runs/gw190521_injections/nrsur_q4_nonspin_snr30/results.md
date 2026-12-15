@@ -13,7 +13,7 @@ evidence.
 
 ## Combined Bayes factor per mode
 
-The natural-log Bayes factor of each mode over all the runs: $\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}$, where the $N_{lmn}$ runs $k$ contain the mode and the $N_0$ runs $j$ don't. Rows are sorted by $\log \mathcal{B}$.
+The natural-log Bayes factor of each mode over all the runs: $`\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}`$, where the $`N_{lmn}`$ runs $`k`$ contain the mode and the $`N_0`$ runs $`j`$ don't. Rows are sorted by $`\log \mathcal{B}`$.
 
 | Mode | ln B | N_lmn | N_0 |
 |---|---:|---:|---:|

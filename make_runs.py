@@ -33,10 +33,10 @@ data; submit.sh must be submitted from the run
 directory (cd into it, then sbatch submit.sh). The results are written to
 INFERENCE.hdf there.
 
-Usage, e.g. for 1-, 2-, and 3-wavelet runs on the nrsur_q4_nonspin_snr20
+Usage, e.g. for 1-, 2-, and 3-wavelet runs on the nrsur_q4_nonspin_snr15
 injection:
 
-    python make_runs.py --event gw190521 --injection nrsur_q4_nonspin_snr20 \\
+    python make_runs.py --event gw190521 --injection nrsur_q4_nonspin_snr15 \\
         --modes 220_330 --nwavelets 1 2 3
 
 and for the same runs on the real data:
@@ -233,7 +233,7 @@ def main():
                         help='e.g. gw190521')
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--injection',
-                        help='e.g. nrsur_q4_nonspin_snr20; needs '
+                        help='e.g. nrsur_q4_nonspin_snr15; needs '
                              'configs/data-{event}_{injection}.ini')
     source.add_argument('--real', action='store_true',
                         help="run on the event's real data instead of an "

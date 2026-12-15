@@ -45,15 +45,15 @@ Results for specific suites of runs can be found at the following:
 
 *GW190521-like injections*
 
-[q = 1, nonspinning, snr = 15](https://github.com/acorreia61201/fundamental_mode_analysis/blob/main/runs/gw190521_injections/nrsur_q1_nonspin_snr20/results.md)
+[q = 1, nonspinning, snr = 15](https://github.com/acorreia61201/fundamental_mode_analysis/blob/main/runs/gw190521_injections/nrsur_q1_nonspin_snr15/results.md)
 
-[q = 4, nonspinning, snr = 15](https://github.com/acorreia61201/fundamental_mode_analysis/blob/main/runs/gw190521_injections/nrsur_q4_nonspin_snr20/results.md)
+[q = 4, nonspinning, snr = 15](https://github.com/acorreia61201/fundamental_mode_analysis/blob/main/runs/gw190521_injections/nrsur_q4_nonspin_snr15/results.md)
 
 [q = 4, nonspinning, snr = 30](https://github.com/acorreia61201/fundamental_mode_analysis/blob/main/runs/gw190521_injections/nrsur_q4_nonspin_snr30/results.md)
 
-[q = 8, nonspinning, snr = 15](https://github.com/acorreia61201/fundamental_mode_analysis/blob/main/runs/gw190521_injections/seobnr_q8_nonspin_snr20/results.md)
+[q = 7, nonspinning, snr = 15](https://github.com/acorreia61201/fundamental_mode_analysis/blob/main/runs/gw190521_injections/seobnr_q7_nonspin_snr15/results.md)
 
-[q = 4, precessing, snr = 15](https://github.com/acorreia61201/fundamental_mode_analysis/blob/main/runs/gw190521_injections/sxs_q1_prec_snr20/results.md)
+[q = 4, precessing, snr = 15](https://github.com/acorreia61201/fundamental_mode_analysis/blob/main/runs/gw190521_injections/sxs_q4_prec_snr15/results.md)
 
 *GW231123-like injections*
 

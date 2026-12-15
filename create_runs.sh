@@ -10,11 +10,11 @@ real_events=(
 )
 
 gw190521_injs=(
-	nrsur_q1_nonspin_snr20
-	nrsur_q4_nonspin_snr20
+	nrsur_q1_nonspin_snr15
+	nrsur_q4_nonspin_snr15
 	nrsur_q4_nonspin_snr30
-	seobnr_q8_nonspin_snr20
-	sxs_q1_prec_snr20
+	seobnr_q7_nonspin_snr15
+	sxs_q4_prec_snr15
 )
 
 gw231123_injs=(

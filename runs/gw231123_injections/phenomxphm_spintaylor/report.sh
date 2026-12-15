@@ -376,7 +376,7 @@ image_line() {
     echo
     echo "## Combined Bayes factor per mode"
     echo
-    echo 'The natural-log Bayes factor of each mode over all the runs: $\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}$, where the $N_{lmn}$ runs $k$ contain the mode and the $N_0$ runs $j$ don'"'"'t. Rows are sorted by $\log \mathcal{B}$.'
+    echo 'The natural-log Bayes factor of each mode over all the runs: $`\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}`$, where the $`N_{lmn}`$ runs $`k`$ contain the mode and the $`N_0`$ runs $`j`$ don'"'"'t. Rows are sorted by $`\log \mathcal{B}`$.'
     echo
     echo "| Mode | ln B | N_lmn | N_0 |"
     echo "|---|---:|---:|---:|"
