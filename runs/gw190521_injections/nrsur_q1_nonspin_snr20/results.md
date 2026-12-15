@@ -133,6 +133,29 @@ Rows are sorted by Δ ln Z.
 | 220+330+210+221, negative mode, 3 wavelet (constrained) | 6433466.502 ± 0.032 | -8.949 ± 0.038 |
 | 220+330+210+221, 3 wavelet (constrained) | 6433466.547 ± 0.053 | -9.002 ± 0.077 |
 
+## Combined Bayes factor per mode
+
+The natural-log Bayes factor of each mode (all but the 220) over all the
+runs, with every run equally likely a priori:
+ln B = logsumexp(ln Z_k) - logsumexp(ln Z_j) + ln N_0 - ln N_lmn, where
+the N_lmn runs k contain the mode and the N_0 runs j don't. Only run
+directories holding an .hdf file are counted. The unconstrained and
+constrained runs are combined separately, from the ln Z in the table
+above. Rows are sorted by ln B.
+
+| Mode | Runs | ln B | N_lmn | N_0 |
+|---|---|---:|---:|---:|
+| 320 | constrained | 0.263 ± 0.029 | 6 | 54 |
+| 210 | constrained | 0.077 ± 0.030 | 30 | 30 |
+| 210 | unconstrained | -0.098 ± 0.031 | 30 | 30 |
+| 320 | unconstrained | -0.173 ± 0.028 | 6 | 54 |
+| 440 | unconstrained | -0.462 ± 0.029 | 6 | 54 |
+| 221 | unconstrained | -0.859 ± 0.030 | 24 | 36 |
+| 221 | constrained | -0.926 ± 0.029 | 24 | 36 |
+| 440 | constrained | -0.927 ± 0.028 | 6 | 54 |
+| 330 | constrained | -1.649 ± 0.025 | 24 | 36 |
+| 330 | unconstrained | -1.773 ± 0.024 | 24 | 36 |
+
 ### Skipped runs
 
 - qnm220-4wavelet: no .hdf file
