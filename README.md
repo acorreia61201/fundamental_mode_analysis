@@ -21,23 +21,23 @@ The executable `check_configs.py` makes sure that the composite config files to 
 
 ### Data
 
-Models that analyze real data point to this directory. The .gwf files are not included here, but can be obtained from GWOSC and placed in the correspondingly named event folder.
+Models that analyze real data point to `data`. The .gwf files are not included here, but can be obtained from GWOSC and placed in the correspondingly named event folder.
 
 ### Injections
 
-Models that analyze zero-noise injections point to this directory, with subdirectories indicating the event being emulated.
+Models that analyze zero-noise injections point to `injections`, with subdirectories indicating the event being emulated.
 Files in `gw190521` indicate injections that mimic published hypotheses for GW190521 QNM contents.
 Files in `gw231123` indicate injections generated using the maximum likelihood points from the LVK's published results for GW231123, one for each IMR model used.
 
 ### PSDs
 
-PSDs required for running analyses on injections are stored here, and can be extracted from the GWOSC data.
+PSDs required for running analyses on injections are stored in `psds`, and can be extracted from the GWOSC data.
 
 ### Runs and results
 
-Results from runs are stored here. In a real workspace, this would also be where the raw inference outputs are written.
+Results from runs are stored in `runs`, with subdirectories grouping together runs on either a single event (`*_real`) or a series of injections emulating a single event (`*_injections`). In a real workspace, this would also be where the raw inference outputs are written.
 
-Each injection's run results can be found at the following:
+Results for specific suites of runs can be found at the following:
 
 [GW190521](https://github.com/acorreia61201/fundamental_mode_analysis/blob/main/runs/gw190521_real/results.md) (in progress)
 
