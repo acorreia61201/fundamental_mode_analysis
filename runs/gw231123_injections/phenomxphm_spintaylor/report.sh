@@ -12,7 +12,20 @@
 #      ./combine_runs.sh) and combined_common_cut.png (from
 #      ./combine_runs.sh --cut); a link is written even if a plot isn't there
 #      yet, with a warning,
-#   2. one table with a row for every run's log evidence and its Δ ln Z
+#   2. a table of the combined log Bayes factor of every mode but the 220,
+#      for the unconstrained and the constrained runs separately, each row
+#      named "<lmn> (unconstrained)" or "<lmn> (constrained)". With every
+#      run equally likely a priori, the Bayes factor of a mode lmn is
+#          ln B_lmn = logsumexp(ln Z_k) - logsumexp(ln Z_j)
+#                     + ln N_0 - ln N_lmn,
+#      where the runs k contain the lmn mode and the runs j don't. N_lmn and
+#      N_0 count the qnm220*/qnmd220* directories holding at least one .hdf
+#      file (directories without results are not counted) whose name does
+#      and doesn't contain the mode, e.g. qnm220_330-2wavelet contains the
+#      330. The ln Z are the ones in the log evidence table (3). A counted
+#      run with no evidence in a set is left out of that set's sums, with a
+#      warning. Rows are sorted from highest to lowest ln B,
+#   3. one table with a row for every run's log evidence and its Δ ln Z
 #      (the natural-log Bayes factor against the matching 220-only run),
 #      and a separate row for its constrained run (the posterior_cut.hdf),
 #      named "<modes> (constrained)". The 220-only reference runs are in the
@@ -26,18 +39,6 @@
 #      wav<w>_[d]<mode>.png (from ./plot_results.sh), and each constrained
 #      run's name to wav<w>_[d]<mode>_cut.png (from ./plot_results.sh
 #      --cut); a name whose plot doesn't exist is plain text,
-#   3. a table of the combined log Bayes factor of every mode but the 220,
-#      for the unconstrained and the constrained runs separately. With every
-#      run equally likely a priori, the Bayes factor of a mode lmn is
-#          ln B_lmn = logsumexp(ln Z_k) - logsumexp(ln Z_j)
-#                     + ln N_0 - ln N_lmn,
-#      where the runs k contain the lmn mode and the runs j don't. N_lmn and
-#      N_0 count the qnm220*/qnmd220* directories holding at least one .hdf
-#      file (directories without results are not counted) whose name does
-#      and doesn't contain the mode, e.g. qnm220_330-2wavelet contains the
-#      330. The ln Z are the ones in the first table. A counted run with no
-#      evidence in a set is left out of that set's sums, with a warning.
-#      Rows are sorted from highest to lowest ln B,
 #   4. any runs print_evidences.py skipped, for either set.
 #
 # Usage: ./report.sh [--group] [evidence_file [cut_evidence_file
@@ -373,6 +374,18 @@ image_line() {
     echo
     image_line "Combined posterior from all cut runs" "$COMBINED_CUT_PLOT"
     echo
+    echo "## Combined Bayes factor per mode"
+    echo
+    echo 'The natural-log Bayes factor of each mode over all the runs: $\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}$, where the $N_{lmn}$ runs $k$ contain the mode and the $N_0$ runs $j$ don'"'"'t. Rows are sorted by $\log \mathcal{B}$.'
+    echo
+    echo "| Mode | ln B | N_lmn | N_0 |"
+    echo "|---|---:|---:|---:|"
+    while IFS=$'\t' read -r tag mode lnb nk nj; do
+        [[ -n $mode ]] || continue
+        if [[ $tag == C ]]; then set=constrained; else set=unconstrained; fi
+        printf '| %s (%s) | %s | %s | %s |\n' "$mode" "$set" "$lnb" "$nk" "$nj"
+    done <<< "$(mode_bayes_factors)"
+    echo
     echo "## Log evidence"
     echo
     echo "Δ ln Z is each run's log evidence minus that of the matching 220-only run"
@@ -395,25 +408,6 @@ image_line() {
         [[ -n $dir ]] || continue
         printf '| %s | %s | %s |\n' "$(linked_title "$dir" "$tag")" "$lnz" "$diff"
     done <<< "$(table_rows)"
-
-    echo
-    echo "## Combined Bayes factor per mode"
-    echo
-    echo "The natural-log Bayes factor of each mode (all but the 220) over all the"
-    echo "runs, with every run equally likely a priori:"
-    echo "ln B = logsumexp(ln Z_k) - logsumexp(ln Z_j) + ln N_0 - ln N_lmn, where"
-    echo "the N_lmn runs k contain the mode and the N_0 runs j don't. Only run"
-    echo "directories holding an .hdf file are counted. The unconstrained and"
-    echo "constrained runs are combined separately, from the ln Z in the table"
-    echo "above. Rows are sorted by ln B."
-    echo
-    echo "| Mode | Runs | ln B | N_lmn | N_0 |"
-    echo "|---|---|---:|---:|---:|"
-    while IFS=$'\t' read -r tag mode lnb nk nj; do
-        [[ -n $mode ]] || continue
-        if [[ $tag == C ]]; then set=constrained; else set=unconstrained; fi
-        printf '| %s | %s | %s | %s | %s |\n' "$mode" "$set" "$lnb" "$nk" "$nj"
-    done <<< "$(mode_bayes_factors)"
 
     if grep -qE $'^[UC]\tSKIP' <<< "$RECORDS"; then
         echo

@@ -11,6 +11,23 @@ evidence.
 
 ![Combined posterior from all cut runs](combined_common_cut.png)
 
+## Combined Bayes factor per mode
+
+The natural-log Bayes factor of each mode over all the runs: $\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}$, where the $N_{lmn}$ runs $k$ contain the mode and the $N_0$ runs $j$ don't. Rows are sorted by $\log \mathcal{B}$.
+
+| Mode | ln B | N_lmn | N_0 |
+|---|---:|---:|---:|
+| 320 (constrained) | 0.224 ± 0.020 | 8 | 88 |
+| 320 (unconstrained) | 0.108 ± 0.019 | 8 | 88 |
+| 210 (constrained) | -0.036 ± 0.012 | 48 | 48 |
+| 210 (unconstrained) | -0.181 ± 0.011 | 48 | 48 |
+| 221 (unconstrained) | -0.409 ± 0.012 | 32 | 64 |
+| 330 (constrained) | -0.428 ± 0.013 | 48 | 48 |
+| 440 (constrained) | -0.468 ± 0.016 | 24 | 72 |
+| 221 (constrained) | -0.584 ± 0.012 | 32 | 64 |
+| 330 (unconstrained) | -0.620 ± 0.013 | 48 | 48 |
+| 440 (unconstrained) | -0.683 ± 0.016 | 24 | 72 |
+
 ## Log evidence
 
 Δ ln Z is each run's log evidence minus that of the matching 220-only run
