@@ -22,24 +22,20 @@ The natural-log Bayes factor of the $`N_k`$ runs $`k`$ with at least one mode be
 
 ## Evidences for specific modes
 
-The natural-log Bayes factor of each mode, $`\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}`$, where the $`N_{lmn}`$ runs $`k`$ contain the mode and the $`N_0`$ runs $`j`$ don't. For the 330, 210 and 221, only the runs whose modes beyond the 220 are the 330, 210 and/or 221 are used (the 220-only runs included); for the 440, only the runs whose modes beyond the 220 are the 330, 210 and/or 440. Rows are sorted by $`\log \mathcal{B}`$.
+The natural-log Bayes factor of each mode, $`\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}`$, where the $`N_{lmn}`$ runs $`k`$ contain the mode and the $`N_0`$ runs $`j`$ don't. For the 330, 210 and 221, only the runs whose modes beyond the 220 are the 330, 210 and/or 221 are used (the 220-only runs included); for the 440, only the runs whose modes beyond the 220 are the 330, 210 and/or 440. Only the constrained runs are used, as they have the higher Bayes factor in the table above. Rows are sorted by $`\log \mathcal{B}`$.
 
 | Mode | ln B | N_lmn | N_0 |
 |---|---:|---:|---:|
 | 330 (constrained) | 0.698 ± 0.026 | 24 | 24 |
-| 330 (unconstrained) | 0.416 ± 0.027 | 24 | 24 |
-| 210 (unconstrained) | 0.175 ± 0.028 | 24 | 24 |
 | 210 (constrained) | 0.142 ± 0.029 | 24 | 24 |
 | 440 (constrained) | -0.794 ± 0.036 | 6 | 24 |
-| 440 (unconstrained) | -0.961 ± 0.036 | 6 | 24 |
-| 221 (unconstrained) | -1.051 ± 0.024 | 24 | 24 |
 | 221 (constrained) | -1.159 ± 0.024 | 24 | 24 |
 
 ## Is there support for the highly precessing case?
 
 The natural-log Bayes factor of the $`N_k`$ constrained 220+210, 220+210+221 and 220+210+320 runs $`k`$ (with and without the negative mode) against all $`N_j`$ constrained runs $`j`$ (the runs $`k`$ included): $`\log \mathcal{B} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_j - \log N_k`$.
 
-ln B = -0.282 ± 0.021, with N_k = 18 and N_j = 60.
+$`\log \mathcal{B} = -0.282 \pm 0.021`$, with $`N_k = 18`$ and $`N_j = 60`$.
 
 ## Log evidence
 

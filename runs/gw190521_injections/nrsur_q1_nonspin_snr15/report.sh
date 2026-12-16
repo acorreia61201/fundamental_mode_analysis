@@ -33,7 +33,9 @@
 #         included), the runs with the 330 against those without, and the
 #         same for the 210 and the 221; and among the runs whose modes
 #         beyond the 220 are only the 330, 210 and/or 440, the runs with
-#         the 440 against those without,
+#         the 440 against those without. Only the set (unconstrained or
+#         constrained) with the higher ln B in section a is used (both if
+#         neither has one),
 #      c. "Is there support for the highly precessing case?": the
 #         constrained 220+210, 220+210+221 and 220+210+320 runs (with and
 #         without the negative mode) against all the constrained runs,
@@ -454,21 +456,33 @@ image_line() {
     echo
     echo "| Runs | ln B | N_k | N_j |"
     echo "|---|---:|---:|---:|"
+    OTHER_MODE=$(bayes_factors "$OTHER_MODE_SPEC" "U C" warn)
     while IFS=$'\t' read -r tag label lnb nk nj; do
         [[ -n $label ]] || continue
         printf '| %s | %s | %s | %s |\n' "$(set_name "$tag")" "$lnb" "$nk" "$nj"
-    done <<< "$(bayes_factors "$OTHER_MODE_SPEC" "U C" warn)"
+    done <<< "$OTHER_MODE"
+    # the set with the higher ln B above (rows are sorted, n/a last); both
+    # sets if neither has a ln B
+    BEST_SET=$(awk -F'\t' '$3 != "n/a" { print $1; exit }' <<< "$OTHER_MODE")
+    N_SETS=$(awk -F'\t' '$3 != "n/a"' <<< "$OTHER_MODE" | grep -c . || true)
     echo
     echo "## Evidences for specific modes"
     echo
-    echo 'The natural-log Bayes factor of each mode, $`\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}`$, where the $`N_{lmn}`$ runs $`k`$ contain the mode and the $`N_0`$ runs $`j`$ don'"'"'t. For the 330, 210 and 221, only the runs whose modes beyond the 220 are the 330, 210 and/or 221 are used (the 220-only runs included); for the 440, only the runs whose modes beyond the 220 are the 330, 210 and/or 440. Rows are sorted by $`\log \mathcal{B}`$.'
+    echo 'The natural-log Bayes factor of each mode, $`\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}`$, where the $`N_{lmn}`$ runs $`k`$ contain the mode and the $`N_0`$ runs $`j`$ don'"'"'t. For the 330, 210 and 221, only the runs whose modes beyond the 220 are the 330, 210 and/or 221 are used (the 220-only runs included); for the 440, only the runs whose modes beyond the 220 are the 330, 210 and/or 440.'"$(
+        if [[ -n $BEST_SET ]]; then
+            if [[ $N_SETS -gt 1 ]]; then
+                printf ' Only the %s runs are used, as they have the higher Bayes factor in the table above.' "$(set_name "$BEST_SET")"
+            else
+                printf ' Only the %s runs are used, as they are the only ones with a Bayes factor in the table above.' "$(set_name "$BEST_SET")"
+            fi
+        fi)"' Rows are sorted by $`\log \mathcal{B}`$.'
     echo
     echo "| Mode | ln B | N_lmn | N_0 |"
     echo "|---|---:|---:|---:|"
     while IFS=$'\t' read -r tag label lnb nk nj; do
         [[ -n $label ]] || continue
         printf '| %s (%s) | %s | %s | %s |\n' "$label" "$(set_name "$tag")" "$lnb" "$nk" "$nj"
-    done <<< "$(bayes_factors "$SPECIFIC_MODE_SPEC" "U C")"
+    done <<< "$(bayes_factors "$SPECIFIC_MODE_SPEC" "${BEST_SET:-U C}")"
     echo
     echo "## Is there support for the highly precessing case?"
     echo
@@ -477,7 +491,11 @@ image_line() {
     PRECESSING=$(bayes_factors "$PRECESSING_SPEC" "C")
     if [[ -n $PRECESSING ]]; then
         IFS=$'\t' read -r tag label lnb nk nj <<< "$PRECESSING"
-        echo "ln B = $lnb, with N_k = $nk and N_j = $nj."
+        if [[ $lnb == n/a ]]; then
+            printf '$`\\log \\mathcal{B}`$ is not available, with $`N_k = %s`$ and $`N_j = %s`$.\n' "$nk" "$nj"
+        else
+            printf '$`\\log \\mathcal{B} = %s`$, with $`N_k = %s`$ and $`N_j = %s`$.\n' "${lnb/ ± / \\pm }" "$nk" "$nj"
+        fi
     else
         echo "No constrained evidences were found."
     fi
