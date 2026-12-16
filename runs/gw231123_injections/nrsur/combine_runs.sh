@@ -116,4 +116,4 @@ pycbc_inference_plot_posterior \
 	--plot-contours \
 		--max-kde-samples 200 \
 		--contour-percentiles 50 90 \
-		--contour-linestyles '-' ':' \
+		--contour-linestyles ':' '-' \
