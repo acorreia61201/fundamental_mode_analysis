@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Combine the posteriors of all the runs in this directory, weighting each
-# run by its evidence, and plot the parameters common to all of them.
+# run by its evidence, and plot the parameters common to all of them: the
+# final mass, final spin, ringdown start time (delta_tc + t_switch), ra,
+# dec and inclination. Only the parameters common to every run are combined,
+# so no missing parameter is zeroed or drawn at random.
 #
 # Usage: ./combine_runs.sh [--cut]
 #   default  combines */INFERENCE.hdf into combined.hdf and
@@ -88,6 +91,7 @@ pycbc_inference_marginalize_posteriors \
 		't_switch' \
 		'ra' \
 		'dec' \
+		'ringdown__inclination' \
 		'loglikelihood' \
 		'logwt' \
 	--force
@@ -101,6 +105,7 @@ pycbc_inference_plot_posterior \
                 "$TIME_KEY"':$t_{ringdown}~(M_f^{inj})$' \
                 'ra:$\alpha$' \
                 'dec:$\delta$' \
+                'ringdown__inclination:$\iota$' \
 	--expected-parameters "${EXPECTED[@]}" \
         --plot-scatter \
                 --z-arg loglikelihood \

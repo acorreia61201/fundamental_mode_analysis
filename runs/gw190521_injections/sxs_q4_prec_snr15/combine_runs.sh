@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Combine the posteriors of all the runs in this directory, weighting each
-# run by its evidence, and plot the parameters common to all of them.
+# run by its evidence, and plot the parameters common to all of them: the
+# final mass, final spin, ringdown start time (delta_tc + t_switch), ra,
+# dec and inclination. Only the parameters common to every run are combined,
+# so no missing parameter is zeroed or drawn at random.
 #
 # Usage: ./combine_runs.sh [--cut]
 #   default  combines */posterior.hdf into combined.hdf and
@@ -80,11 +83,15 @@ pycbc_inference_marginalize_posteriors \
 	--input-file "${INPUTS[@]}" \
 	--output-file "$COMBINED" \
 	--combine-via-sampling \
-	--missing-param-values \
-		'ringdown__amp*:0' \
-		'inspiral__amp*:0' \
-		'ringdown__dbetarad:0' \
-		'ringdown__dphisamp:3.141592653589793' \
+	--parameters \
+		'ringdown__final_mass' \
+		'ringdown__final_spin' \
+		'delta_tc' \
+		't_switch' \
+		'ra' \
+		'dec' \
+		'ringdown__inclination' \
+		'loglikelihood' \
 	--force
 
 pycbc_inference_plot_posterior \
@@ -93,17 +100,9 @@ pycbc_inference_plot_posterior \
         --parameters \
 		'ringdown__final_mass:$M_f$' \
 		'ringdown__final_spin:$\chi_f$' \
-		'ra' 'dec' \
 		"$TIME_KEY"':$t_{ringdown}~(M_f^{inj})$' \
-		'ringdown__amp220_snr:$\rho_{220}$' \
-		'ringdown__amp330:$A_{330}/A_{220}$' \
-		'ringdown__amp210:$A_{210}/A_{220}$' \
-		'ringdown__phi330:$\Delta\phi_{330}$' \
-		'ringdown__phi210:$\Delta\phi_{210}$' \
-		'ringdown__dbetarad * pi:$\Delta\beta$' \
-		'ringdown__dphisamp - pi:$\Delta\phi$' \
-		'inspiral__amp1_snr:$\rho_1$' \
-		'inspiral__amp2_snr:$\rho_2$' \
+		'ra' 'dec' \
+		'ringdown__inclination:$\iota$' \
 	--expected-parameters "${EXPECTED[@]}" \
         --plot-scatter \
                 --z-arg loglikelihood \
