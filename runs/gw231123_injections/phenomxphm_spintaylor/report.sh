@@ -12,19 +12,31 @@
 #      ./combine_runs.sh) and combined_common_cut.png (from
 #      ./combine_runs.sh --cut); a link is written even if a plot isn't there
 #      yet, with a warning,
-#   2. a table of the combined log Bayes factor of every mode but the 220,
-#      for the unconstrained and the constrained runs separately, each row
-#      named "<lmn> (unconstrained)" or "<lmn> (constrained)". With every
-#      run equally likely a priori, the Bayes factor of a mode lmn is
-#          ln B_lmn = logsumexp(ln Z_k) - logsumexp(ln Z_j)
-#                     + ln N_0 - ln N_lmn,
-#      where the runs k contain the lmn mode and the runs j don't. N_lmn and
-#      N_0 count the qnm220*/qnmd220* directories holding at least one .hdf
-#      file (directories without results are not counted) whose name does
-#      and doesn't contain the mode, e.g. qnm220_330-2wavelet contains the
-#      330. The ln Z are the ones in the log evidence table (3). A counted
-#      run with no evidence in a set is left out of that set's sums, with a
-#      warning. Rows are sorted from highest to lowest ln B,
+#   2. the combined natural-log Bayes factor of one set of runs (the N_k
+#      runs k) against another (the N_j runs j). With every run equally
+#      likely a priori,
+#          ln B = logsumexp(ln Z_k) - logsumexp(ln Z_j) + ln N_j - ln N_k.
+#      The runs counted are the qnm220*/qnmd220* directories holding at
+#      least one .hdf file (directories without results are not counted),
+#      and a run's modes are read from its name, e.g. qnmd220_330-2wavelet
+#      has the 330. The ln Z are the ones in the log evidence table (3). A
+#      counted run with no evidence in a set is left out of that set's sums,
+#      with a warning. Each comparison is made for the unconstrained and the
+#      constrained runs separately (the 220+221 and 220-only runs, which
+#      have nothing cut, use their unconstrained evidence in the
+#      constrained set), and rows are sorted from highest to lowest ln B.
+#      There are three sections:
+#      a. "Is at least one other mode detectable?": the runs with any mode
+#         besides the 220 against the 220-only runs (qnm220-*, qnmd220-*),
+#      b. "Evidences for specific modes": among the runs whose modes beyond
+#         the 220 are only the 330, 210 and/or 221 (the 220-only runs
+#         included), the runs with the 330 against those without, and the
+#         same for the 210 and the 221; and among the runs whose modes
+#         beyond the 220 are only the 330, 210 and/or 440, the runs with
+#         the 440 against those without,
+#      c. "Is there support for the highly precessing case?": the
+#         constrained 220+210, 220+210+221 and 220+210+320 runs (with and
+#         without the negative mode) against all the constrained runs,
 #   3. one table with a row for every run's log evidence and its Δ ln Z
 #      (the natural-log Bayes factor against the matching 220-only run),
 #      and a separate row for its constrained run (the posterior_cut.hdf),
@@ -257,18 +269,32 @@ if [[ ${#RESULT_DIRS[@]} -eq 0 ]]; then
          "the Bayes factors per mode can't be computed" >&2
 fi
 
-# One line per mode (all but the 220) and set, sorted from highest to lowest
-# ln B, as tab-separated
-#   <tag> <mode> <ln B ± error or n/a> <N_lmn> <N_0>
+# The combined natural-log Bayes factor of one set of runs (k) against
+# another (j), for the comparisons in the first argument, one per line as
+# space-separated
+#   <label> <universe> <numerator> <denominator>
+# where <universe> picks the runs considered: "all", or "sub:<m>,<m>,..." for
+# the runs whose modes beyond the 220 are all in the list (the 220-only runs
+# included); <numerator> is "has:<m>" (runs with mode m), "other" (runs with
+# any mode beyond the 220) or "set:<a>/<b>/..." (runs whose modes beyond the
+# 220 are exactly one of the comma-separated lists a, b, ..., in any order);
+# and <denominator> is "not" (the rest of the universe), "only220" (the
+# 220-only runs) or "all" (the whole universe). The second argument picks
+# the sets, "U C" for both. Output, one line per comparison and set, sorted
+# from highest to lowest ln B, as tab-separated
+#   <tag> <label> <ln B ± error or n/a> <N_k> <N_j>
 # with tag U for the unconstrained runs and C for the constrained ones. The
-# error propagates the ln Z errors through the logsumexps (each run's error
-# weighted by its share of the sum). A run with no mode beyond the 220 and
+# error propagates the ln Z errors through the logsumexps: each run's error
+# is weighted by its share of the numerator sum minus its share of the
+# denominator sum (it can be in both). A run with no mode beyond the 220 and
 # 221 has nothing cut, so where it has no constrained evidence its
 # unconstrained evidence is used for the constrained set. Counted runs with
-# no evidence in a set are reported on stderr and left out of its sums; a set
-# with no evidence at all (e.g. no evidences_cut.txt) gets no rows.
-mode_bayes_factors() {
-    printf '%s\n' "$RECORDS" | awk -F'\t' -v dirs="${RESULT_DIRS[*]}" '
+# no evidence in a set are left out of its sums, and reported on stderr if
+# the optional third argument is "warn"; a set with no evidence at all (e.g.
+# no evidences_cut.txt) gets no rows.
+bayes_factors() {
+    printf '%s\n' "$RECORDS" | awk -F'\t' -v dirs="${RESULT_DIRS[*]}" \
+                                     -v spec="$1" -v sets="$2" -v warn="${3:-}" '
         BEGIN { OFS = "\t" }
         $2 == "REF" || $2 == "ROW" {
             split($4, p, " ")
@@ -276,7 +302,8 @@ mode_bayes_factors() {
             err[$1, $3] = p[3] + 0
             any[$1] = 1
         }
-        # modes of a directory, e.g. qnmd220_330_210-2wavelet -> 330 210
+        # modes beyond the 220 of a directory, e.g.
+        # qnmd220_330_210-2wavelet -> 330 210
         function dir_modes(dir, out,    m, n, i, parts) {
             m = dir
             sub(/-[0-9]*wavelet$/, "", m)
@@ -285,67 +312,113 @@ mode_bayes_factors() {
             n = split(m, parts, "_")
             for (i = 1; i <= n; i++) if (parts[i] != "") out[parts[i]] = 1
         }
-        # ln of the sum of exp(x[i]) over i = 1..n, and its propagated error
-        function lse(x, e, n,    i, mx, s, v) {
-            mx = x[1]
-            for (i = 2; i <= n; i++) if (x[i] > mx) mx = x[i]
-            s = 0
-            for (i = 1; i <= n; i++) s += exp(x[i] - mx)
-            v = 0
-            for (i = 1; i <= n; i++) v += (exp(x[i] - mx) / s * e[i])^2
-            LSE_ERR2 = v
-            return mx + log(s)
+        # whether run i has exactly the modes in the comma-separated list
+        function same_modes(i, list,    n, k, parts, c) {
+            n = (list == "") ? 0 : split(list, parts, ",")
+            for (k = 1; k <= n; k++) if (!has[i, parts[k]]) return 0
+            return nmodes[i] == n
+        }
+        function in_universe(i, u,    n, k, parts, ok, m) {
+            if (u == "all") return 1
+            sub(/^sub:/, "", u)
+            n = split(u, parts, ",")
+            for (m in ok) delete ok[m]
+            for (k = 1; k <= n; k++) ok[parts[k]] = 1
+            for (k = 1; k <= nmodes[i]; k++) if (!(mlist[i, k] in ok)) return 0
+            return 1
+        }
+        function in_num(i, c,    n, k, alts) {
+            if (c ~ /^has:/) return has[i, substr(c, 5)] ? 1 : 0
+            if (c == "other") return nmodes[i] > 0
+            n = split(substr(c, 5), alts, "/")
+            for (k = 1; k <= n; k++) if (same_modes(i, alts[k])) return 1
+            return 0
+        }
+        function in_den(i, c, isnum) {
+            if (c == "not") return !isnum
+            if (c == "only220") return nmodes[i] == 0
+            return 1
         }
         END {
             nd = split(dirs, d, " ")
             for (i = 1; i <= nd; i++) {
                 dir_modes(d[i], dm)
+                nmodes[i] = 0
+                uncut_only[i] = 1
                 for (m in dm) {
                     has[i, m] = 1
-                    if (m != "220") modes[m] = 1
+                    mlist[i, ++nmodes[i]] = m
+                    if (m != "221") uncut_only[i] = 0
                 }
-                uncut_only[i] = 1
-                for (m in dm) if (m != "221") uncut_only[i] = 0
             }
-            split("U C", tags, " ")
-            for (t = 1; t <= 2; t++) {
+            nc = split(spec, lines, "\n")
+            ns = split(sets, tags, " ")
+            for (t = 1; t <= ns; t++) {
                 tag = tags[t]
                 # a set with no evidence file is already warned about above
                 if (!(tag in any)) continue
                 set = (tag == "C") ? "constrained" : "unconstrained"
-                for (m in modes) {
-                    nk = nj = cnt_k = cnt_j = 0
-                    delete xk; delete ek; delete xj; delete ej
+                for (c = 1; c <= nc; c++) {
+                    if (split(lines[c], f, " ") != 4) continue
+                    cnt_k = cnt_j = 0
+                    nk = nj = 0
+                    sk = sj = 0
+                    mk = mj = ""
+                    delete x; delete e; delete ink; delete inj
+                    nr = 0
                     for (i = 1; i <= nd; i++) {
-                        if (has[i, m]) cnt_k++; else cnt_j++
+                        if (!in_universe(i, f[2])) continue
+                        isk = in_num(i, f[3])
+                        isj = in_den(i, f[4], isk)
+                        if (!isk && !isj) continue
+                        cnt_k += isk; cnt_j += isj
                         src = tag
                         if (!((tag, d[i]) in lnz) && tag == "C" && uncut_only[i] && (("U", d[i]) in lnz))
                             src = "U"
                         if (!((src, d[i]) in lnz)) {
-                            if (!((tag, d[i]) in warned)) {
+                            if (warn == "warn" && !((tag, d[i]) in warned)) {
                                 warned[tag, d[i]] = 1
                                 printf "Warning: %s has an .hdf file but no %s evidence; it is left out of the %s sums\n", \
                                     d[i], set, set > "/dev/stderr"
                             }
                             continue
                         }
-                        if (has[i, m]) { nk++; xk[nk] = lnz[src, d[i]]; ek[nk] = err[src, d[i]] }
-                        else           { nj++; xj[nj] = lnz[src, d[i]]; ej[nj] = err[src, d[i]] }
+                        nr++
+                        x[nr] = lnz[src, d[i]]; e[nr] = err[src, d[i]]
+                        ink[nr] = isk; inj[nr] = isj
+                        if (isk) { nk++; if (mk == "" || x[nr] > mk) mk = x[nr] }
+                        if (isj) { nj++; if (mj == "" || x[nr] > mj) mj = x[nr] }
                     }
                     if (nk == 0 || nj == 0) {
-                        print 1, 0, tag, m, "n/a", cnt_k, cnt_j
+                        print 1, 0, tag, f[1], "n/a", cnt_k, cnt_j
                         continue
                     }
-                    a = lse(xk, ek, nk); va = LSE_ERR2
-                    b = lse(xj, ej, nj); vb = LSE_ERR2
-                    lnb = a - b + log(cnt_j) - log(cnt_k)
-                    print 0, lnb, tag, m, sprintf("%.3f ± %.3f", lnb, sqrt(va + vb)), cnt_k, cnt_j
+                    for (r = 1; r <= nr; r++) {
+                        if (ink[r]) sk += exp(x[r] - mk)
+                        if (inj[r]) sj += exp(x[r] - mj)
+                    }
+                    v = 0
+                    for (r = 1; r <= nr; r++) {
+                        g = (ink[r] ? exp(x[r] - mk) / sk : 0) - (inj[r] ? exp(x[r] - mj) / sj : 0)
+                        v += (g * e[r])^2
+                    }
+                    lnb = (mk + log(sk)) - (mj + log(sj)) + log(cnt_j) - log(cnt_k)
+                    print 0, lnb, tag, f[1], sprintf("%.3f ± %.3f", lnb, sqrt(v)), cnt_k, cnt_j
                 }
             }
         }
-    ' | sort -t $'\t' -k1,1n -k2,2gr -k4,4n | cut -f 3-
+    ' | sort -t $'\t' -k1,1n -k2,2gr -k4,4 | cut -f 3-
     return 0
 }
+
+# The comparisons of the three Bayes factor sections (see bayes_factors). The
+# first compares every counted run, so only it reports runs with no evidence.
+OTHER_MODE_SPEC="other all other only220"
+SPECIFIC_MODE_SPEC="330 sub:330,210,221 has:330 not
+210 sub:330,210,221 has:210 not
+221 sub:330,210,221 has:221 not
+440 sub:330,210,440 has:440 not"
+PRECESSING_SPEC="precessing all set:210/210,221/210,320 all"
 
 COMBINED_PLOT=combined_common.png
 COMBINED_CUT_PLOT=combined_common_cut.png
@@ -374,17 +447,40 @@ image_line() {
     echo
     image_line "Combined posterior from all cut runs" "$COMBINED_CUT_PLOT"
     echo
-    echo "## Combined Bayes factor per mode"
+    set_name() { if [[ $1 == C ]]; then printf constrained; else printf unconstrained; fi; }
+    echo "## Is at least one other mode detectable?"
     echo
-    echo 'The natural-log Bayes factor of each mode over all the runs: $`\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}`$, where the $`N_{lmn}`$ runs $`k`$ contain the mode and the $`N_0`$ runs $`j`$ don'"'"'t. Rows are sorted by $`\log \mathcal{B}`$.'
+    echo 'The natural-log Bayes factor of the $`N_k`$ runs $`k`$ with at least one mode besides the 220 against the $`N_j`$ 220-only runs $`j`$ (qnm220-\*, qnmd220-\*): $`\log \mathcal{B} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_j - \log N_k`$. Rows are sorted by $`\log \mathcal{B}`$.'
+    echo
+    echo "| Runs | ln B | N_k | N_j |"
+    echo "|---|---:|---:|---:|"
+    while IFS=$'\t' read -r tag label lnb nk nj; do
+        [[ -n $label ]] || continue
+        printf '| %s | %s | %s | %s |\n' "$(set_name "$tag")" "$lnb" "$nk" "$nj"
+    done <<< "$(bayes_factors "$OTHER_MODE_SPEC" "U C" warn)"
+    echo
+    echo "## Evidences for specific modes"
+    echo
+    echo 'The natural-log Bayes factor of each mode, $`\log \mathcal{B}_{lmn} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_0 - \log N_{lmn}`$, where the $`N_{lmn}`$ runs $`k`$ contain the mode and the $`N_0`$ runs $`j`$ don'"'"'t. For the 330, 210 and 221, only the runs whose modes beyond the 220 are the 330, 210 and/or 221 are used (the 220-only runs included); for the 440, only the runs whose modes beyond the 220 are the 330, 210 and/or 440. Rows are sorted by $`\log \mathcal{B}`$.'
     echo
     echo "| Mode | ln B | N_lmn | N_0 |"
     echo "|---|---:|---:|---:|"
-    while IFS=$'\t' read -r tag mode lnb nk nj; do
-        [[ -n $mode ]] || continue
-        if [[ $tag == C ]]; then set=constrained; else set=unconstrained; fi
-        printf '| %s (%s) | %s | %s | %s |\n' "$mode" "$set" "$lnb" "$nk" "$nj"
-    done <<< "$(mode_bayes_factors)"
+    while IFS=$'\t' read -r tag label lnb nk nj; do
+        [[ -n $label ]] || continue
+        printf '| %s (%s) | %s | %s | %s |\n' "$label" "$(set_name "$tag")" "$lnb" "$nk" "$nj"
+    done <<< "$(bayes_factors "$SPECIFIC_MODE_SPEC" "U C")"
+    echo
+    echo "## Is there support for the highly precessing case?"
+    echo
+    echo 'The natural-log Bayes factor of the $`N_k`$ constrained 220+210, 220+210+221 and 220+210+320 runs $`k`$ (with and without the negative mode) against all $`N_j`$ constrained runs $`j`$ (the runs $`k`$ included): $`\log \mathcal{B} = \text{logsumexp}(\log Z_k) - \text{logsumexp}(\log Z_j) + \log N_j - \log N_k`$.'
+    echo
+    PRECESSING=$(bayes_factors "$PRECESSING_SPEC" "C")
+    if [[ -n $PRECESSING ]]; then
+        IFS=$'\t' read -r tag label lnb nk nj <<< "$PRECESSING"
+        echo "ln B = $lnb, with N_k = $nk and N_j = $nj."
+    else
+        echo "No constrained evidences were found."
+    fi
     echo
     echo "## Log evidence"
     echo
