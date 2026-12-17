@@ -1,0 +1,78 @@
+Skipping qnm220-3wavelet: no .hdf file
+Skipping qnm220_210-3wavelet: no .hdf file
+Skipping qnm220_210_221-2wavelet: no .hdf file
+Skipping qnm220_210_221-3wavelet: no .hdf file
+Skipping qnm220_210_320-2wavelet: no .hdf file
+Skipping qnm220_210_320-3wavelet: no .hdf file
+Skipping qnm220_221-3wavelet: no .hdf file
+Skipping qnm220_330-2wavelet: no .hdf file
+Skipping qnm220_330-3wavelet: no .hdf file
+Skipping qnm220_330_210-2wavelet: no .hdf file
+Skipping qnm220_330_210-3wavelet: no .hdf file
+Skipping qnm220_330_210_221-1wavelet: no .hdf file
+Skipping qnm220_330_210_221-2wavelet: no .hdf file
+Skipping qnm220_330_210_221-3wavelet: no .hdf file
+Skipping qnm220_330_210_440-1wavelet: no .hdf file
+Skipping qnm220_330_210_440-2wavelet: no .hdf file
+Skipping qnm220_330_210_440-3wavelet: no .hdf file
+Skipping qnm220_330_221-1wavelet: no .hdf file
+Skipping qnm220_330_221-2wavelet: no .hdf file
+Skipping qnm220_330_221-3wavelet: no .hdf file
+Skipping qnm220_330_440-1wavelet: no .hdf file
+Skipping qnm220_330_440-2wavelet: no .hdf file
+Skipping qnm220_330_440-3wavelet: no .hdf file
+Skipping qnm220_440-1wavelet: no .hdf file
+Skipping qnm220_440-2wavelet: no .hdf file
+Skipping qnm220_440-3wavelet: no .hdf file
+Skipping qnmd220-1wavelet: no .hdf file
+Skipping qnmd220-2wavelet: no .hdf file
+Skipping qnmd220-3wavelet: no .hdf file
+Skipping qnmd220_210-1wavelet: no .hdf file
+Skipping qnmd220_210-2wavelet: no .hdf file
+Skipping qnmd220_210-3wavelet: no .hdf file
+Skipping qnmd220_210_221-1wavelet: no .hdf file
+Skipping qnmd220_210_221-2wavelet: no .hdf file
+Skipping qnmd220_210_221-3wavelet: no .hdf file
+Skipping qnmd220_210_320-1wavelet: no .hdf file
+Skipping qnmd220_210_320-2wavelet: no .hdf file
+Skipping qnmd220_210_320-3wavelet: no .hdf file
+Skipping qnmd220_221-1wavelet: no .hdf file
+Skipping qnmd220_221-2wavelet: no .hdf file
+Skipping qnmd220_221-3wavelet: no .hdf file
+Skipping qnmd220_330-1wavelet: no .hdf file
+Skipping qnmd220_330-2wavelet: no .hdf file
+Skipping qnmd220_330-3wavelet: no .hdf file
+Skipping qnmd220_330_210-1wavelet: no .hdf file
+Skipping qnmd220_330_210-2wavelet: no .hdf file
+Skipping qnmd220_330_210-3wavelet: no .hdf file
+Skipping qnmd220_330_210_221-1wavelet: no .hdf file
+Skipping qnmd220_330_210_221-2wavelet: no .hdf file
+Skipping qnmd220_330_210_221-3wavelet: no .hdf file
+Skipping qnmd220_330_210_440-1wavelet: no .hdf file
+Skipping qnmd220_330_210_440-2wavelet: no .hdf file
+Skipping qnmd220_330_210_440-3wavelet: no .hdf file
+Skipping qnmd220_330_221-1wavelet: no .hdf file
+Skipping qnmd220_330_221-2wavelet: no .hdf file
+Skipping qnmd220_330_221-3wavelet: no .hdf file
+Skipping qnmd220_330_440-1wavelet: no .hdf file
+Skipping qnmd220_330_440-2wavelet: no .hdf file
+Skipping qnmd220_330_440-3wavelet: no .hdf file
+Skipping qnmd220_440-1wavelet: no .hdf file
+Skipping qnmd220_440-2wavelet: no .hdf file
+Skipping qnmd220_440-3wavelet: no .hdf file
+
+220-only log evidence
+  qnm220-1wavelet                ln Z = -333448.915 +/- 0.077
+  qnmd220-1wavelet               not available
+
+Log evidence relative to the matching 220-only run
+  directory                                        ln Z          ln Z - ln Z_220   compared with
+  qnm220-2wavelet                 -331199.364 +/- 0.110        2249.550 +/- 0.134    qnm220-1wavelet
+  qnm220_210-1wavelet             -333450.441 +/- 0.073          -1.526 +/- 0.106    qnm220-1wavelet
+  qnm220_210-2wavelet             -331179.400 +/- 0.095        2269.515 +/- 0.122    qnm220-1wavelet
+  qnm220_210_221-1wavelet         -333443.860 +/- 0.089           5.054 +/- 0.118    qnm220-1wavelet
+  qnm220_210_320-1wavelet         -333451.497 +/- 0.075          -2.582 +/- 0.107    qnm220-1wavelet
+  qnm220_221-1wavelet             -333449.563 +/- 0.077          -0.648 +/- 0.109    qnm220-1wavelet
+  qnm220_221-2wavelet             -331393.118 +/- 0.097        2055.797 +/- 0.123    qnm220-1wavelet
+  qnm220_330-1wavelet             -333451.134 +/- 0.078          -2.219 +/- 0.109    qnm220-1wavelet
+  qnm220_330_210-1wavelet         -333452.182 +/- 0.074          -3.267 +/- 0.107    qnm220-1wavelet
