@@ -27,14 +27,9 @@
 # Both show the same parameters, including the intrinsic amplitudes
 # ringdown__amp<lmn> that the cut was applied to.
 #
-# The expected (injected) values marked on the plots are read from
-# expected_params.txt next to this script (expected_parameters.txt is also
-# accepted), as written by get_expected_params.py: every '...'-quoted
-# 'parameter:value' entry in it is used, and the (delta_tc + t_switch)/<x>
-# time parameter in --parameters is taken from the entry that uses delta_tc,
-# so the plotted time and its expected value use the same time scale. An
-# entry for 'inclination' is renamed ringdown__inclination. The script stops
-# if the file is missing.
+# These are runs on the real data, so there are no expected values to mark
+# on the plots. The ringdown time is plotted in ms after the trigger time,
+# (delta_tc + t_switch)*1000.
 #
 # A directory with no .hdf file in it is skipped with a message.
 #
@@ -75,7 +70,6 @@ WAVELETS=()   # empty = every wavelet count found, e.g. (1 2)
 INPUT_NAME=""   # e.g. "result.hdf"; empty = auto-detect the one *.hdf file
 RAW_NAME=INFERENCE.hdf   # used when a directory has several .hdf files
 CUT_NAME=posterior_cut.hdf
-EXPECTED_FILES=(expected_params.txt expected_parameters.txt)   # first found is used
 
 if [[ $CUT -eq 1 && -n $INPUT_OPT ]]; then
     echo "Error: use --cut or --input-name, not both" >&2
@@ -96,58 +90,10 @@ fi
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$SCRIPT_DIR"
 
-EXPECTED_FILE=""
-for f in "${EXPECTED_FILES[@]}"; do
-    if [[ -f $f ]]; then
-        EXPECTED_FILE=$f
-        break
-    fi
-done
-if [[ -z $EXPECTED_FILE ]]; then
-    echo "Error: no ${EXPECTED_FILES[0]} in $SCRIPT_DIR (write it with" \
-         "get_expected_params.py)" >&2
-    exit 1
-fi
-
-# The expected values: every '...'-quoted entry of the file,
-# e.g. 'ringdown__final_mass:352.87'.
-EXPECTED=()
-while IFS= read -r entry; do
-    # older files call the inclination 'inclination'; in the results it is
-    # ringdown__inclination
-    if [[ $entry == inclination:* ]]; then
-        entry=ringdown__$entry
-    fi
-    EXPECTED+=("$entry")
-done < <(sed 's/\r$//' "$EXPECTED_FILE" | grep -o "'[^']*'" | tr -d "'")
-if [[ ${#EXPECTED[@]} -eq 0 ]]; then
-    echo "Error: no quoted 'parameter:value' entries in $EXPECTED_FILE" >&2
-    exit 1
-fi
-echo "Expected parameters from $SCRIPT_DIR/$EXPECTED_FILE:" >&2
-printf '  %s\n' "${EXPECTED[@]}" >&2
-
-# The --expected-parameters section of the plot scripts, one entry per line.
-EXPECTED_BLOCK="        --expected-parameters \\"
-for entry in "${EXPECTED[@]}"; do
-    EXPECTED_BLOCK+=$'\n'"                '${entry}' \\"
-done
-
-# The plotted time parameter, e.g. (delta_tc + t_switch)/0.0017380630900662123:
-# the part before the last colon of the expected entry that uses delta_tc.
-TIME_KEY=""
-for entry in "${EXPECTED[@]}"; do
-    if [[ $entry == *delta_tc* ]]; then
-        TIME_KEY=${entry%:*}
-        break
-    fi
-done
-if [[ -z $TIME_KEY ]]; then
-    echo "Error: no (delta_tc + t_switch) entry in $EXPECTED_FILE" >&2
-    exit 1
-fi
-echo "Time parameter: $TIME_KEY" >&2
-TIME_LINE="                '${TIME_KEY}:\$t_{ringdown}~(M_f^{inj})\$' \\"
+# The plotted time parameter: the ringdown start time in ms after the
+# trigger time.
+TIME_KEY='(delta_tc + t_switch)*1000'
+TIME_LINE="                '${TIME_KEY}:\$t_{ringdown}~(\mathrm{ms})\$' \\"
 
 # Print the input file for a directory. Returns 2 if the directory has no
 # .hdf file at all, or (with INPUT_NAME set) not that file (the caller skips
@@ -282,8 +228,7 @@ for JOB in "${JOBS[@]}"; do
 
     # The script is assembled from pieces: the header, one line per
     # ringdown__amp<lmn>, the time parameter, the remaining parameters (with
-    # dbetarad/dphisamp only for qnmd runs), the
-    # expected-parameters section and the plot options. The quoted heredocs
+    # dbetarad/dphisamp only for qnmd runs) and the plot options. The quoted heredocs
     # are written verbatim; only @PNG@ is substituted.
     {
         sed "s/@PNG@/${PNG}/g" <<'EOF'
@@ -315,7 +260,6 @@ EOF
                 'ringdown__dphisamp - pi:$\Delta \phi$' \
 EOF
         fi
-        printf '%s\n' "$EXPECTED_BLOCK"
         cat <<'EOF'
         --plot-scatter \
                 --z-arg loglikelihood \
